@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173c40">
+  <title>衡研 · 车企改款决策工作台</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <a class="skip" href="#main">跳至工作台</a>
+  <header class="apphead"><div class="wrap headrow">
+    <a class="brand" href="#main" aria-label="衡研工作台首页"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>衡研<span class="brandline"></span><span class="branddesc">产品决策工作台</span></a>
+    <nav aria-label="工作台导航"><a href="#decision">决策试算</a><a href="#evidence">研究资料</a><a href="#deliver">汇报导出</a></nav>
+  </div></header>
+  <main id="main" class="wrap" tabindex="-1">
+    <div class="cover">
+      <div class="crumb"><span>行业咨询</span><span aria-hidden="true">/</span>产品委员会</div>
+      <h1>燃油 SUV 改款决策</h1>
+      <p>从市场资料出发，核对改款预算的回收条件，生成可编辑的四页决策汇报。</p>
+    </div>
+    <div class="casebar">
+      <div class="samples"><span class="controlname">载入委托</span><div class="switches" aria-label="公开样例">
+        <button type="button" id="base" aria-pressed="false">基准样例</button>
+        <button type="button" id="down" aria-pressed="false">下行样例</button>
+      </div><button class="textbtn" id="import-json" type="button">导入 JSON</button><input type="file" id="case-file" accept=".json,application/json" hidden></div>
+      <span class="caseid" id="case-id">正在读取样例…</span>
+    </div>
+    <div id="notice" role="status" aria-live="polite"></div>
+    <section class="decision-layout" id="decision" aria-label="当前建议与情景假设">
+      <article class="summary">
+        <div class="summary-top"><span class="tinyline"></span>预算建议<span class="unit-id" id="scenario-label">当前情景</span></div>
+        <h2 id="advice">正在计算…</h2>
+        <p id="condition"></p>
+        <div class="metric-row">
+          <div><span>三年净贡献</span><strong id="net">—</strong></div>
+          <div><span>盈亏平衡销量</span><strong id="threshold">—</strong></div>
+        </div>
+        <div class="meterhead"><span>当前销量与回本线</span><span id="margin"></span></div>
+        <div class="meter" role="img" id="meter" aria-label="销量与回本线"><div class="meter-fill"></div><div class="meter-mark"></div></div>
+        <div class="meterkey"><span><i></i> 当前累计增量销量</span><span><b></b> 盈亏平衡点</span></div>
+      </article>
+      <section class="controls surface">
+        <div class="subhead"><h2>调整试算假设</h2><span class="stamp">客户试算</span></div>
+        <p class="explain">修改任一项后，建议和汇报同步重算。</p>
+        <div class="inputs">
+          <label for="units">三年累计增量销量</label><div class="numwrap"><input id="units" type="number" inputmode="numeric" step="1" min="0"><span>辆</span></div>
+          <label for="cost">一次性改款投入</label><div class="numwrap"><input id="cost" type="number" inputmode="decimal" step="any" min="0"><span>元</span></div>
+          <label for="per">单辆增量贡献</label><div class="numwrap"><input id="per" type="number" inputmode="decimal" step="any" min="0"><span>元/辆</span></div>
+        </div>
+        <p id="input-error" role="alert" class="field-error"></p>
+        <div class="horizon" id="horizon"></div>
+      </section>
+    </section>
+    <section class="comparison surface">
+      <div class="subhead"><h2>基准、下行与当前试算</h2><button class="textbtn" type="button" id="formula-btn" aria-expanded="false" aria-controls="formula-detail">查看公式</button></div>
+      <div class="table-wrap"><table><caption class="sr">三年累计增量销量与净贡献</caption><thead><tr><th scope="col">情景</th><th scope="col">累计增量销量（辆）</th><th scope="col">三年净贡献（万元）</th></tr></thead><tbody id="scenario-rows"></tbody></table></div>
+      <p id="formula-detail" hidden class="footnote">三年净贡献 = 累计增量销量 × 单辆增量贡献 − 一次性投入。盈亏平衡销量 = 一次性投入 ÷ 单辆增量贡献，向上取整到整辆。客户模拟试算未计资金时间价值。</p>
+    </section>
+    <section id="evidence" class="chapter">
+      <div class="section-title"><span class="sect-no">01</span><div><h2>研究问题与市场证据</h2><p>限定本次汇报的资料范围，再从入选资料中检索可引用的数字。</p></div></div>
+      <div class="evidence-layout"><div class="surface study">
+        <label for="question" class="caption">本次研究问题</label><textarea id="question" rows="3" maxlength="2000"></textarea>
+        <div class="study-action"><button id="use-question" class="btn secondary" type="button">按研究问题检索</button></div>
+        <div class="rule"></div>
+        <label for="query" class="caption">向资料提问</label><form class="ask" id="ask"><input type="search" id="query" placeholder="例如：M03 的 78.9 万辆覆盖哪几天？" autocomplete="off" maxlength="1000"><button type="submit" class="btn secondary">检索</button></form>
+        <div class="quick"><button type="button" data-query="M03 的 78.9 万辆覆盖哪几天？">M03 覆盖区间</button><button type="button" data-query="销量降到多少辆会改变建议？">建议何时改变</button></div>
+        <div aria-live="polite" id="search-results" class="search-results">检索后会显示匹配的证据及原文位置。</div>
+      </div><div class="surface sources">
+        <div class="subhead"><h3>指定资料范围</h3><button type="button" id="add-source" class="textbtn">导入 TXT / PDF</button><input id="source-file" type="file" accept=".txt,.pdf,text/plain,application/pdf" hidden multiple></div>
+        <p class="explain">勾选要引用的材料。展开“核对出处”查看口径、来源与原文。</p>
+        <div id="local-pdfs" hidden><p class="small-label">在本机查看 PDF 原页</p><ul id="pdf-list"></ul></div>
+        <p id="source-status" aria-live="polite" class="explain"></p>
+        <p class="selected-count" id="selected-count"></p><div id="card-list"></div>
+        <div class="scope-note">全国乘用车数据仅提供市场背景。判断目标燃油 SUV 的增量需求，还需同价位竞品销量、目标地区订单及经销商证据。</div>
+      </div></div>
+    </section>
+    <section id="deliver" class="chapter">
+      <div class="section-title"><span class="sect-no">02</span><div><h2>生成委员会汇报</h2><p>使用同一份测算结果导出 PPT 和提纲，并保留可复测的当前输入。</p></div></div>
+      <div class="deliver-layout"><div class="surface handoff">
+        <div class="subhead"><h3>四页汇报结构</h3><span class="stamp">可编辑 PPTX</span></div>
+        <ol id="outline-labels"></ol>
+        <details class="review-list"><summary>查看立项前的核实事项</summary><div id="review-list"></div></details>
+      </div><div class="surface outputs">
+        <h3>模板与交付文件</h3>
+        <div class="templatebox"><div><span class="small-label">当前模板</span><strong id="template-name">赛题四页基础模板</strong></div><button type="button" id="choose-template" class="textbtn">替换模板</button><input type="file" id="template-file" accept=".pptx" hidden></div>
+        <p class="template-note">可下载<a href="./assets/template.pptx" download>基础模板</a>调整配色和排版。请保留四页及原有具名占位符。<button type="button" id="reset-template" class="textbtn" hidden>恢复基础模板</button></p>
+        <div class="downloads"><button class="btn primary" type="button" id="deck" disabled>导出四页 PPTX</button><button class="btn secondary" type="button" id="md" disabled>下载汇报提纲</button><button class="textbtn" type="button" id="json" disabled>保存当前 JSON</button></div>
+        <p class="explain" id="export-status" aria-live="polite"></p>
+      </div></div>
+    </section>
+    <footer><span>衡研 · 车企改款决策工作台</span><span>文件在当前浏览器内处理</span><a id="offline-link" href="./downloads/offline.zip" download hidden>下载本地运行包（ZIP）</a><span id="offline-tip">本地启动及换样方法见包内 README。</span></footer>
+  </main>
+  <noscript>请启用 JavaScript 后使用工作台。</noscript>
+  <script type="module" src="./app.js"></script>
+</body></html>
