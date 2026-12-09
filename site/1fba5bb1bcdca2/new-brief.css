@@ -1,0 +1,20 @@
+#new-brief-dialog{width:min(590px,calc(100vw - 28px));max-width:100%;max-height:calc(100dvh - 32px);margin:auto;padding:0;border:1px solid var(--line,#b7bfc7);border-radius:6px;background:#fff;color:var(--ink,#182e43);box-shadow:0 18px 70px #1025383d}
+#new-brief-dialog::backdrop{background:#1124377a}
+.nb-form{display:flex;flex-direction:column;margin:0;max-height:calc(100dvh - 36px)}
+.nb-header,.nb-footer{flex:none;padding:16px 23px}
+.nb-header{border-bottom:1px solid #d3d9de}
+.nb-header h2{font-size:1.5rem;margin:0 0 4px}
+.nb-header p,.nb-caption,.nb-switch p{margin:4px 0;color:#445666;font-size:.875rem;line-height:1.55}
+.nb-body{overflow:auto;overscroll-behavior:contain;min-height:0;padding:16px 23px}
+.nb-field{min-width:0}.nb-field label,.nb-sales legend{display:block;color:#172f46;font-size:.9rem;font-weight:650;margin-bottom:4px}
+.nb-field input{box-sizing:border-box;width:100%;min-height:40px;border:1px solid #8798a6;border-radius:3px;background:#fff;color:#172f46;padding:7px 9px;font:inherit}
+.nb-field input:focus-visible,.nb-footer button:focus-visible,.nb-switch button:focus-visible,.nb-ack input:focus-visible{outline:3px solid #34759c;outline-offset:2px}
+.nb-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin:12px 0 0}
+.nb-sales{min-width:0;border:0;border-top:1px solid #d3d9de;margin:14px 0 8px;padding:9px 0 0}.nb-sales legend{padding:0 8px 0 0}.nb-sales .nb-pair{margin-top:8px}
+.nb-switch{margin-top:13px;padding:8px 10px;background:#f6f3eb;border-left:3px solid #a77a3f}
+.nb-guard-actions{display:flex;flex-wrap:wrap;gap:7px 14px;align-items:center}
+.nb-ack{display:inline-flex;gap:5px;align-items:center;font-size:.83rem}.nb-ack input{width:17px;height:17px}
+.nb-caption[hidden],.nb-switch[hidden],.nb-error[hidden],.nb-ack[hidden],.nb-switch button[hidden]{display:none}
+.nb-error{margin-bottom:0;color:#8b2c22;font-weight:600;font-size:.9rem}
+.nb-footer{display:flex;justify-content:flex-end;gap:9px;border-top:1px solid #d3d9de}
+@media(max-width:420px),(max-height:460px){.nb-header,.nb-footer{padding:9px 13px}.nb-header p{font-size:.8rem}.nb-body{padding:10px 13px}.nb-pair{gap:8px}.nb-sales{margin-top:10px}}

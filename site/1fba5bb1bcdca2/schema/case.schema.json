@@ -1,0 +1,147 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "车企改款委员会业务输入",
+  "type": "object",
+  "required": [
+    "case_id",
+    "question",
+    "market_cards",
+    "assumptions",
+    "brief_outline"
+  ],
+  "properties": {
+    "case_id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "question": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "market_cards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "report": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "metric": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "period": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "unit": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "locator": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "value": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "source_url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "report",
+          "metric",
+          "period",
+          "unit",
+          "value",
+          "locator"
+        ]
+      }
+    },
+    "assumptions": {
+      "type": "object",
+      "properties": {
+        "currency": {
+          "const": "CNY"
+        },
+        "evidence_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "sales_horizon": {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "省略时采用上市后三年、较维持现款的累计增量销量；明确提供的期间或销量口径不得冲突。"
+        },
+        "kind": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "launch_year": {
+          "type": "integer"
+        },
+        "one_time_cost_yuan": {
+          "type": "number",
+          "minimum": 0
+        },
+        "contribution_per_unit_yuan": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "active_incremental_units": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "expected_incremental_units": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "downside_incremental_units": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "sales_horizon_years": {
+          "const": 3
+        },
+        "sales_basis": {
+          "const": "incremental_vs_carryover"
+        },
+        "min_net_yuan": {
+          "type": "number",
+          "minimum": 0,
+          "description": "客户要求的最低三年净贡献，元。省略或零使用简化回本决策；净贡献为零仍应复审。"
+        }
+      },
+      "required": [
+        "currency",
+        "one_time_cost_yuan",
+        "contribution_per_unit_yuan",
+        "active_incremental_units",
+        "expected_incremental_units",
+        "downside_incremental_units"
+      ]
+    },
+    "brief_outline": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      }
+    }
+  }
+}

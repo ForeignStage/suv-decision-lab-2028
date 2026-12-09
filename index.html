@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#152638">
   <link rel="icon" href="data:,">
   <title>衡研｜产品委员会决策工作台</title>
-  <link rel="stylesheet" href="./site/6d111d6b95daa6/style.css">
-  <link rel="stylesheet" href="./site/6d111d6b95daa6/reader.css">
-  <link rel="stylesheet" href="./site/6d111d6b95daa6/navigation.css">
+  <link rel="stylesheet" href="./site/1fba5bb1bcdca2/style.css">
+  <link rel="stylesheet" href="./site/1fba5bb1bcdca2/reader.css">
+  <link rel="stylesheet" href="./site/1fba5bb1bcdca2/navigation.css">
 </head>
 <body>
   <a class="skip" href="#main">跳至工作台</a>
@@ -24,13 +24,13 @@
     <div class="cover"><div class="cover-copy"><div class="crumb"><span>预算议案</span><i></i><span id="launch-phase">上市前预算评审</span></div>
       <div class="docket"><h1>燃油 SUV 改款预算评审</h1></div>
       <p id="meeting-question">如果只剩一次改款机会，是否应投入预算？销量降到多少，需要重新表决？</p>
-    </div><figure class="vehicle-study"><img src="./site/6d111d6b95daa6/assets/suv-study.webp" width="750" height="240" alt=""><figcaption>项目对象示意 · 燃油 SUV</figcaption></figure></div>
+    </div><figure class="vehicle-study"><img src="./site/1fba5bb1bcdca2/assets/suv-study.webp" width="750" height="240" alt=""><figcaption>项目对象示意 · 燃油 SUV</figcaption></figure></div>
     <div class="casebar">
       <div class="commission-tools"><button type="button" id="new-brief" class="btn secondary" disabled aria-haspopup="dialog">新建委托</button><button class="textbtn" id="import-json" type="button">导入委托 JSON</button><input type="file" id="case-file" accept=".json,application/json" hidden>
         <details class="example-files" id="example-files"><summary>示例与下载</summary><div class="example-panel">
           <strong>加载整份示例委托</strong><p>会替换当前委托及所选资料。</p>
           <div class="switches" aria-label="重新载入整份示例委托"><button type="button" id="base" aria-pressed="false">加载基准示例</button><button type="button" id="down" aria-pressed="false">加载下行示例</button></div>
-          <strong>下载输入文件</strong><a href="./site/6d111d6b95daa6/data/public.json" download>基准委托 JSON</a><a href="./site/6d111d6b95daa6/data/public_downside.json" download>下行委托 JSON</a><a href="./site/6d111d6b95daa6/data/worked_case.json" download>含新资料的委托 JSON</a>
+          <strong>下载输入文件</strong><a href="./site/1fba5bb1bcdca2/data/public.json" download>基准委托 JSON</a><a href="./site/1fba5bb1bcdca2/data/public_downside.json" download>下行委托 JSON</a><a href="./site/1fba5bb1bcdca2/data/worked_case.json" download>含新资料的委托 JSON</a>
         </div></details></div>
       <span class="caseid" id="case-id" role="status" aria-live="polite">正在读取委托…</span>
     </div>
@@ -56,7 +56,7 @@
     <section class="chapter" id="assumptions"><div class="section-title"><span class="sect-no">02</span><div><h2>情景试算</h2><p>比较销量变化对三年净贡献和拨款建议的影响。</p></div></div>
       <div class="analysis-layout"><section class="surface curve-panel">
         <div class="subhead"><h2>销量降到多少会改变决定？</h2><span class="stamp chart-stamp">可交互试算</span></div>
-        <p class="chart-meta">上市后三年累计增量销量与净贡献 · 客户模拟测算</p>
+        <p class="chart-meta">上市后三年累计增量销量与净贡献 · <span id="finance-source">委托试算</span></p>
         <div id="finance-chart" class="finance-chart"></div>
         <div id="finance-legend" class="chart-legend"></div>
         <div class="chart-tools"><span>点击图中位置试算，或<a href="#units">输入精确辆数</a>。</span><button type="button" id="try-threshold" class="textbtn">试算回本销量</button></div>
@@ -81,7 +81,7 @@
       <section class="comparison surface">
       <div class="subhead"><h2>基准、下行与当前试算</h2><button class="textbtn" type="button" id="formula-btn" aria-expanded="false" aria-controls="formula-detail">查看公式</button></div>
       <div class="table-wrap"><table><caption class="sr">三年累计增量销量与净贡献</caption><thead><tr><th scope="col">情景</th><th scope="col">累计增量销量（辆）</th><th scope="col">三年净贡献（万元）</th></tr></thead><tbody id="scenario-rows"></tbody></table></div>
-      <p id="formula-detail" hidden class="footnote">三年净贡献 = 累计增量销量 × 单辆增量贡献 − 一次性投入。盈亏平衡销量 = 一次性投入 ÷ 单辆增量贡献，向上取整到整辆。客户模拟试算未计资金时间价值。</p>
+      <p id="formula-detail" hidden class="footnote">三年净贡献 = 累计增量销量 × 单辆增量贡献 − 一次性投入。盈亏平衡销量 = 一次性投入 ÷ 单辆增量贡献，向上取整到整辆。以上试算未计资金时间价值。</p>
     </section>
       <div id="gate-row" class="gate-row"></div>
       <div class="nav-workflow"><a href="#decision">← 查看本次预算决议</a><a href="#evidence">核对市场证据 →</a></div>
@@ -149,16 +149,16 @@
         <div class="subhead"><h3>稿件内容与模板</h3><span class="stamp">四页</span></div><ol id="outline-labels"></ol>
         <details class="review-list"><summary>立项前需核实的事项</summary><div id="review-list"></div></details>
         <div class="templatebox"><div><span class="small-label">当前模板</span><strong id="template-name">赛题四页基础模板</strong></div><button type="button" id="choose-template" class="textbtn">替换模板</button><input type="file" id="template-file" accept=".pptx" hidden></div>
-        <p class="template-note"><a href="./site/6d111d6b95daa6/assets/template.pptx" download>下载四页模板</a>。修改排版或配色时请保留原有命名占位符。<button type="button" id="reset-template" class="textbtn" hidden>恢复基础模板</button></p>
+        <p class="template-note"><a href="./site/1fba5bb1bcdca2/assets/template.pptx" download>下载四页模板</a>。修改排版或配色时请保留原有命名占位符。<button type="button" id="reset-template" class="textbtn" hidden>恢复基础模板</button></p>
         <div id="template-feedback"></div>
         <div class="input-snapshot"><button class="textbtn" type="button" id="json" disabled>保存本次输入 JSON</button><div id="input-file-feedback"></div></div>
         <div class="pack-verify"><button type="button" id="verify-pack" class="textbtn">核对收到的交付包</button><input id="verify-pack-file" type="file" accept=".zip,application/zip" hidden><p class="template-note">选择交付 ZIP，在本机对照文件摘要。</p><p id="verify-pack-status" role="status" aria-live="polite"></p></div>
       </div></div>
     </section>
-    <footer><span>衡研 · 车企改款决策工作台</span><span>文件在当前浏览器内处理</span><a id="offline-link" href="./site/6d111d6b95daa6/downloads/offline.zip" download hidden>下载本地运行包（ZIP）</a><span id="offline-tip">本地启动及换样方法见包内 README。</span></footer>
+    <footer><span>衡研 · 车企改款决策工作台</span><span>文件在当前浏览器内处理</span><a id="offline-link" href="./site/1fba5bb1bcdca2/downloads/offline.zip" download hidden>下载本地运行包（ZIP）</a><span id="offline-tip">本地启动及换样方法见包内 README。</span></footer>
   </main></div>
   <noscript>请启用 JavaScript 后使用工作台。</noscript>
-  <script src="./site/6d111d6b95daa6/vendor/viz/d3-7.9.0.min.js"></script>
-  <script type="module" src="./site/6d111d6b95daa6/guidance.js"></script>
-  <script type="module" src="./site/6d111d6b95daa6/app.js"></script>
+  <script src="./site/1fba5bb1bcdca2/vendor/viz/d3-7.9.0.min.js"></script>
+  <script type="module" src="./site/1fba5bb1bcdca2/guidance.js"></script>
+  <script type="module" src="./site/1fba5bb1bcdca2/app.js"></script>
 </body></html>
