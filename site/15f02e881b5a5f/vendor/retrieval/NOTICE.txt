@@ -1,0 +1,6 @@
+Mozilla PDF.js (6.5.438)
+https://github.com/mozilla/pdf.js
+https://www.npmjs.com/package/pdfjs-dist/v/6.5.438
+SRI: sha512-vg8Pw1x+AFKy4AMDvhuWl5cOYV8d698UoEANoFFhc79hqXDnZQqnOXoxw3HG907WHOg1JYOvLhP756boddFxpA==
+Library: Apache License 2.0; CMaps: Adobe BSD-style license in cmaps/LICENSE.
+Selected build subset for text extraction only.
