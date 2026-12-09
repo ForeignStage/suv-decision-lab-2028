@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#152638">
   <link rel="icon" href="data:,">
   <title>衡研｜产品委员会决策工作台</title>
-  <link rel="stylesheet" href="./site/1fba5bb1bcdca2/style.css">
-  <link rel="stylesheet" href="./site/1fba5bb1bcdca2/reader.css">
-  <link rel="stylesheet" href="./site/1fba5bb1bcdca2/navigation.css">
+  <link rel="stylesheet" href="./site/646818a55ea7ad/style.css">
+  <link rel="stylesheet" href="./site/646818a55ea7ad/reader.css">
+  <link rel="stylesheet" href="./site/646818a55ea7ad/navigation.css">
 </head>
 <body>
   <a class="skip" href="#main">跳至工作台</a>
@@ -24,13 +24,13 @@
     <div class="cover"><div class="cover-copy"><div class="crumb"><span>预算议案</span><i></i><span id="launch-phase">上市前预算评审</span></div>
       <div class="docket"><h1>燃油 SUV 改款预算评审</h1></div>
       <p id="meeting-question">如果只剩一次改款机会，是否应投入预算？销量降到多少，需要重新表决？</p>
-    </div><figure class="vehicle-study"><img src="./site/1fba5bb1bcdca2/assets/suv-study.webp" width="750" height="240" alt=""><figcaption>项目对象示意 · 燃油 SUV</figcaption></figure></div>
+    </div><figure class="vehicle-study"><img src="./site/646818a55ea7ad/assets/suv-study.webp" width="750" height="240" alt=""><figcaption>项目对象示意 · 燃油 SUV</figcaption></figure></div>
     <div class="casebar">
       <div class="commission-tools"><button type="button" id="new-brief" class="btn secondary" disabled aria-haspopup="dialog">新建委托</button><button class="textbtn" id="import-json" type="button">导入委托 JSON</button><input type="file" id="case-file" accept=".json,application/json" hidden>
         <details class="example-files" id="example-files"><summary>示例与下载</summary><div class="example-panel">
           <strong>加载整份示例委托</strong><p>会替换当前委托及所选资料。</p>
           <div class="switches" aria-label="重新载入整份示例委托"><button type="button" id="base" aria-pressed="false">加载基准示例</button><button type="button" id="down" aria-pressed="false">加载下行示例</button></div>
-          <strong>下载输入文件</strong><a href="./site/1fba5bb1bcdca2/data/public.json" download>基准委托 JSON</a><a href="./site/1fba5bb1bcdca2/data/public_downside.json" download>下行委托 JSON</a><a href="./site/1fba5bb1bcdca2/data/worked_case.json" download>含新资料的委托 JSON</a>
+          <strong>下载输入文件</strong><a href="./site/646818a55ea7ad/data/public.json" download>基准委托 JSON</a><a href="./site/646818a55ea7ad/data/public_downside.json" download>下行委托 JSON</a><a href="./site/646818a55ea7ad/data/worked_case.json" download>含新资料的委托 JSON</a>
         </div></details></div>
       <span class="caseid" id="case-id" role="status" aria-live="polite">正在读取委托…</span>
     </div>
@@ -55,7 +55,7 @@
     </section>
     <section class="chapter" id="assumptions"><div class="section-title"><span class="sect-no">02</span><div><h2>情景试算</h2><p>比较销量变化对三年净贡献和拨款建议的影响。</p></div></div>
       <div class="analysis-layout"><section class="surface curve-panel">
-        <div class="subhead"><h2>销量降到多少会改变决定？</h2><span class="stamp chart-stamp">可交互试算</span></div>
+        <div class="subhead"><h2>销量与决策门槛</h2></div>
         <p class="chart-meta">上市后三年累计增量销量与净贡献 · <span id="finance-source">委托试算</span></p>
         <div id="finance-chart" class="finance-chart"></div>
         <div id="finance-legend" class="chart-legend"></div>
@@ -92,12 +92,12 @@
         <article class="surface ev-entry">
           <div class="ev-entry-heading"><span class="ev-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M3 4.5h18v12H9l-5 4v-4H3zM7 9h10M7 12.5h6"/></svg></span><h3>向资料提问</h3></div>
           <div class="ev-entry-copy"><span class="ev-kicker">本次研究问题</span><p id="query-preview">读取当前委托后，可查询证据及试算依据。</p></div>
-          <button class="ev-entry-action" type="button" id="open-query" disabled aria-haspopup="dialog" aria-controls="evidence-reader">提问与查看答案 <span aria-hidden="true">→</span></button>
+          <button class="ev-entry-action" type="button" id="open-query" disabled aria-haspopup="dialog" aria-controls="evidence-reader">开始提问 <span aria-hidden="true">→</span></button>
         </article>
         <article class="surface ev-entry">
           <div class="ev-entry-heading"><span class="ev-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M3 7h7l2-3h7v3m-16 0h18v13H3zM7 12h10M7 15h7"/></svg></span><h3>指定资料范围</h3></div>
           <div class="ev-entry-copy"><span class="ev-kicker">本次引用范围</span><p id="scope-count-preview">正在读取证据卡。</p><small id="scope-alert" hidden></small></div>
-          <button class="ev-entry-action" type="button" id="open-scope" disabled aria-haspopup="dialog" aria-controls="evidence-reader">管理资料与原文 <span aria-hidden="true">→</span></button>
+          <button class="ev-entry-action" type="button" id="open-scope" disabled aria-haspopup="dialog" aria-controls="evidence-reader">管理资料 <span aria-hidden="true">→</span></button>
         </article>
       </div>
       <div id="market-chart" class="market-chart surface"></div>
@@ -129,12 +129,12 @@
       </dialog>
     </section>
     <section id="review" class="chapter">
-      <div class="section-title"><span class="sect-no">04</span><div><h2>审阅与项目交接</h2><p>记录谁核过证据、哪些假设需要确认，以及下一位顾问接手时应复核什么。</p></div></div>
+      <div class="section-title"><span class="sect-no">04</span><div><h2>审阅与项目交接</h2><p>保存核验依据，将待办交给下一位负责人。</p></div></div>
       <div id="review-handoff"></div>
       <div class="nav-workflow"><a href="#evidence">← 回看引用来源</a><a href="#deliver">检查外发文件 →</a></div>
     </section>
     <section id="deliver" class="chapter">
-      <div class="section-title"><span class="sect-no">05</span><div><h2>文件外发</h2><p>会前可先取审阅稿。正式交付前，逐项核实本次引用和立项依据。</p></div></div>
+      <div class="section-title"><span class="sect-no">05</span><div><h2>文件外发</h2><p>会前先取审阅稿。正式交付须完成本次证据和立项核验。</p></div></div>
       <div class="deliver-layout"><div class="surface outputs">
         <section class="draft-files"><h3>委员会会议稿</h3><p>四页 PPT 可在 PowerPoint 中改字、编辑图表。未完成的核验保留在稿中。</p>
           <div class="downloads"><button class="btn primary" type="button" id="deck" disabled>下载审阅稿 PPTX</button><button class="btn secondary" type="button" id="md" disabled>下载审阅提纲</button></div>
@@ -149,16 +149,16 @@
         <div class="subhead"><h3>稿件内容与模板</h3><span class="stamp">四页</span></div><ol id="outline-labels"></ol>
         <details class="review-list"><summary>立项前需核实的事项</summary><div id="review-list"></div></details>
         <div class="templatebox"><div><span class="small-label">当前模板</span><strong id="template-name">赛题四页基础模板</strong></div><button type="button" id="choose-template" class="textbtn">替换模板</button><input type="file" id="template-file" accept=".pptx" hidden></div>
-        <p class="template-note"><a href="./site/1fba5bb1bcdca2/assets/template.pptx" download>下载四页模板</a>。修改排版或配色时请保留原有命名占位符。<button type="button" id="reset-template" class="textbtn" hidden>恢复基础模板</button></p>
+        <p class="template-note"><a href="./site/646818a55ea7ad/assets/template.pptx" download>下载四页模板</a>。修改排版或配色时请保留原有命名占位符。<button type="button" id="reset-template" class="textbtn" hidden>恢复基础模板</button></p>
         <div id="template-feedback"></div>
         <div class="input-snapshot"><button class="textbtn" type="button" id="json" disabled>保存本次输入 JSON</button><div id="input-file-feedback"></div></div>
         <div class="pack-verify"><button type="button" id="verify-pack" class="textbtn">核对收到的交付包</button><input id="verify-pack-file" type="file" accept=".zip,application/zip" hidden><p class="template-note">选择交付 ZIP，在本机对照文件摘要。</p><p id="verify-pack-status" role="status" aria-live="polite"></p></div>
       </div></div>
     </section>
-    <footer><span>衡研 · 车企改款决策工作台</span><span>文件在当前浏览器内处理</span><a id="offline-link" href="./site/1fba5bb1bcdca2/downloads/offline.zip" download hidden>下载本地运行包（ZIP）</a><span id="offline-tip">本地启动及换样方法见包内 README。</span></footer>
+    <footer><span>衡研 · 车企改款决策工作台</span><span>文件在当前浏览器内处理</span><a id="offline-link" href="./site/646818a55ea7ad/downloads/offline.zip" download hidden>下载本地运行包（ZIP）</a><span id="offline-tip">本地启动及换样方法见包内 README。</span></footer>
   </main></div>
   <noscript>请启用 JavaScript 后使用工作台。</noscript>
-  <script src="./site/1fba5bb1bcdca2/vendor/viz/d3-7.9.0.min.js"></script>
-  <script type="module" src="./site/1fba5bb1bcdca2/guidance.js"></script>
-  <script type="module" src="./site/1fba5bb1bcdca2/app.js"></script>
+  <script src="./site/646818a55ea7ad/vendor/viz/d3-7.9.0.min.js"></script>
+  <script type="module" src="./site/646818a55ea7ad/guidance.js"></script>
+  <script type="module" src="./site/646818a55ea7ad/app.js"></script>
 </body></html>
