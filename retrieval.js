@@ -47,9 +47,12 @@ export async function searchEvidence(question,cards) {
   const isMeasure=/多少|几辆|零售量|销量|同比|环比|上年同月|上年同期|去年同期/.test(q);
   const asksForVolume=/几辆|多少(?:万)?辆|销量是多少|交付多少|买[走了].*多少/.test(q) && !/增速|环比|同比|增幅|下降|增长/.test(q);
   const noSuvInferred=!business && /suv|运动型多用途车/.test(q) && isMeasure;
-  const rawNumbers=q.match(/\d+(?:\.\d+)?/g)||[];
   const years=(q.match(/(?:19|20)\d{2}(?=年|[-/.]\d)/g)||[]);
   const months=(q.match(/(?:1[0-2]|0?[1-9])(?=\s*月)/g)||[]).map(Number);
+  const wholeMarket=/全国乘用车(?:市场)?(?:零售|批发|销量|同比|环比)/.test(q) && !/燃油|油车|新能源|纯电|混合|suv|轿车/.test(q);
+  const unitRefs=[...q.matchAll(/([+-]?\d+(?:\.\d+)?)\s*(万辆|辆|%|亿元|万元|元)/g)].map(z=>[Number(z[1]),z[2]]);
+  const normalizedVal=(n,u)=>n*({"万辆":10000,"亿元":1e8,"万元":10000}[u]||1);
+  const family=u=>(/辆$/.test(u)?"辆":/元$/.test(u)?"元":u);
   const results=[];
   for(const card of cards) {
     if(!card || typeof card!=="object") continue;
@@ -64,6 +67,7 @@ export async function searchEvidence(question,cards) {
       if(noSuvInferred && !/suv|运动型多用途车/.test(m)) continue;
       if(fuel && isMeasure && !business && !/燃油|油车|汽油|传统燃料/.test(m)) continue;
       if(asksForVolume && /%|％|百分点/.test(String(card.unit))) continue;
+      if(wholeMarket && !business && /新能源|燃油|纯电|混合|suv|轿车|合资|豪华/.test(m)) continue;
     }
     const text=[card.id,card.report,card.metric,card.period,card.object,card.measure,card.quote||"",card.keywords||""].join(" ");
     const w=words(text), s=new Set(w);
@@ -73,7 +77,8 @@ export async function searchEvidence(question,cards) {
       den+=weight; if(s.has(t))common+=weight;
     }
     const lexical=den?common/den:0, semantic=Math.max(0,dot(qv,embed(w)));
-    const explicitValue=Number.isFinite(card.value) && rawNumbers.some(n=>n===String(Math.abs(card.value))) && /\d(?:\.\d+)?\s*(?:万?辆|%|个百分点|万元|亿元)/.test(q);
+    const explicitValue=Number.isFinite(card.value) && unitRefs.some(([val,u])=>family(u)===family(card.unit) && Math.abs(Math.abs(normalizedVal(val,u))-Math.abs(normalizedVal(card.value,card.unit)))<1e-6);
+    if(!business && !exact && unitRefs.length && /出处|来源|来自|原文|哪来|哪里|从哪|口径/.test(q) && !explicitValue)continue;
     const marketContext=business && /零售|批发|贡献|盈亏|销量|成本/.test(m);
     const score=exact?1:Math.min(.995, .48*lexical+.43*semantic+(explicitValue ? .55 : 0)+(marketContext ? .20 : 0)+(fuel && /燃油/.test(m) ? .08 : 0));
     if(exact || explicitValue || (score>=.16 && (lexical>=.035 || semantic>=.40 || business))) results.push({card,score:Number(score.toFixed(4))});
