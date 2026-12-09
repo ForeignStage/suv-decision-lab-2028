@@ -1,0 +1,416 @@
+import { validateCase, evaluate, getOutline } from './engine.js';
+import { askEvidence, importEvidence, evidenceFacets } from './retrieval.js';
+import { mountFinanceChart, renderMarketChart } from './charts.js';
+import { mountHandoff, getReviewSnapshot } from './handoff.js';
+import { assessRelease } from './release.js';
+import { parseScenario } from './scenario.js';
+
+const makeDeck = async (...args) => (await import('./slides.js')).makeDeck(...args);
+
+// No uploaded material is sent to a server. DOM text nodes are used for all user content.
+const $ = id => document.getElementById(id);
+const fmt = (n, digits=2) => new Intl.NumberFormat('zh-CN',{maximumFractionDigits:digits}).format(n);
+const signed = n => (n > 0 ? '+' : '') + fmt(n, 6);
+const element = (tag,text,cls) => { const el=document.createElement(tag); if(text!==undefined) el.textContent=String(text); if(cls) el.className=cls; return el; };
+const set = (id,v) => { $(id).textContent=v; };
+const state = {raw:null,cards:[],selected:new Set(),supplement:[],result:null,template:null,templateLabel:'赛题四页基础模板',caseKey:'',busy:false,seq:0,querySeq:0,lastQuery:'',error:''};
+const fields = {units:'active_incremental_units',cost:'one_time_cost_yuan',per:'contribution_per_unit_yuan',target:'min_net_yuan'};
+const fieldLabels={active_incremental_units:'三年增量销量',one_time_cost_yuan:'一次性投入',contribution_per_unit_yuan:'单辆贡献',min_net_yuan:'最低三年净贡献'};
+const formats={active_incremental_units:x=>fmt(x)+' 辆',one_time_cost_yuan:x=>fmt(x/10000,6)+' 万元',contribution_per_unit_yuan:x=>fmt(x)+' 元/辆',min_net_yuan:x=>fmt(x/10000,6)+' 万元'};
+const capture = r=>r?{units:r.units,per:r.per,cost:r.cost,net:r.net,target:r.target?.amount||0,advice:r.advice}:null;
+let lastComparison=null;
+const fireCase=(reason)=>window.dispatchEvent(new CustomEvent('suv:casechange',{detail:{reason,caseId:state.raw?.case_id||'',valid:!!state.result}}));
+const drawFinance=mountFinanceChart($('finance-chart'),$('finance-legend'),v=>applyUnits(v));
+function applyUnits(v){if(!state.result||!Number.isFinite(v))return;lastComparison=capture(state.result);$('units').value=String(v);calculate();checkResearch();refreshQuery();}
+function focusSource(id){const elem=[...$('card-list').children].find(x=>x.dataset.id===id);if(!elem)return;const detail=elem.querySelector('details');detail.open=true;elem.scrollIntoView({block:'center',behavior:'instant'});detail.querySelector('summary').focus({preventScroll:true});}
+function renderGateCards(r){
+  const box=$('gate-row');box.replaceChildren();const g=r.gates;if(!g)return;
+  const values=[['仅按回本，投入上限',fmt(g.maxBudgetYuan/10000,6)+' 万元','保持销量和单辆贡献不变'],['仅按回本，单辆贡献下限',g.minPerYuan==null?'无有限解':fmt(g.minPerYuan,2)+' 元/辆','保持销量和投入不变，按分向上取整'],['每增减 1,000 辆',fmt(g.netPer1000/10000,6)+' 万元','净贡献同向变化，保持单辆贡献不变']];
+  for(const [i,[name,value,note]] of values.entries()){const div=element('div');div.append(element('span',name),element('strong',value),element('small',note));
+    if(r.target.amount>0&&i<2){const target=element('div',undefined,'gate-extra');target.append(element('span',i===0?'满足客户门槛的投入上限':'满足客户门槛的单辆贡献下限'),element('strong',i===0?(r.target.maxBudgetYuan==null?'无可行的非负投入':fmt(r.target.maxBudgetYuan/10000,6)+' 万元'):(r.target.minPerYuan==null?'无有限解':fmt(r.target.minPerYuan,2)+' 元/辆')));div.append(target);}
+    box.append(div);}
+}
+function renderComparison(r){
+  const p=lastComparison;
+  if(!p){set('change-summary','当前为本次委托的首次试算。调整销量、投入或单辆贡献后可查看变化。');return;}
+  const parts=[];if(p.units!==r.units)parts.push('销量 '+fmt(p.units)+' → '+fmt(r.units)+' 辆');if(p.cost!==r.cost)parts.push('投入 '+fmt(p.cost/10000,6)+' → '+fmt(r.cost/10000,6)+' 万元');if(p.per!==r.per)parts.push('单辆贡献 '+fmt(p.per)+' → '+fmt(r.per)+' 元');
+  if(p.target!==r.target?.amount)parts.push('净贡献门槛 '+fmt(p.target/10000,6)+' → '+fmt((r.target?.amount||0)/10000,6)+' 万元');
+  if(!parts.length){set('change-summary','当前假设与上一试算相同，预算建议保持不变。');return;}
+  set('change-summary',parts.join('，')+'。净贡献变化 '+signed((r.net-p.net)/10000)+' 万元。'+(p.advice===r.advice?'建议维持“'+r.advice+'”。':'“'+p.advice+'” → “'+r.advice+'”。'));
+}
+function evidenceLimits(r){
+  if(typeof r?.marketLimits==='string'&&r.marketLimits.trim())return r.marketLimits;
+  if(!r?.market?.length)return '当前没有可用于定量判断的市场观测。验证本车型的改款增量，需要同口径的现款基线与可比较的改款表现。';
+  const objects=[...new Set(r.market.map(c=>c.object||c.metric).filter(Boolean))].slice(0,3);
+  return '已选资料直接覆盖'+(objects.length?'“'+objects.join('”、“')+'”':'卡片注明的统计对象和时期')+'。判断本车型相对维持现款的改款增量，还须核对对照基线、促销影响与车系内替代。';
+}
+const pdfURLs = [];
+function clearPDFPreviews(){
+  pdfURLs.splice(0).forEach(url=>URL.revokeObjectURL(url));
+  $('pdf-list').replaceChildren();$('local-pdfs').hidden=true;
+}
+function attachPDFPreview(file){
+  const url=URL.createObjectURL(new Blob([file],{type:'application/pdf'}));
+  pdfURLs.push(url);const li=element('li');li.append(href(file.name+' ↗',url));
+  $('pdf-list').append(li);$('local-pdfs').hidden=false;
+}
+
+async function readJSON(path) {
+  const res=await fetch(new URL(path,import.meta.url)); if(!res.ok) throw new Error('无法读取 '+path+'（HTTP '+res.status+'）');
+  return res.json();
+}
+function notice(text,error=false) { set('notice',text); $('notice').classList.toggle('error',error); }
+function exportMessage(text,error=false) { set('export-status',text); $('export-status').classList.toggle('error',error); }
+function errText(e) { return e?.message || String(e); }
+function selectedCards() {return state.cards.filter(c=>state.selected.has(c.id));}
+function workingRaw() {return {...state.raw, question:state.acceptedQuestion||state.raw.question,market_cards:selectedCards()};}
+const exportsUI=['deck','md','json','final-deck','final-md','final-pack'];
+function setExportButtons(){for(const id of exportsUI)$(id).disabled=state.busy||!state.result||!!state.pendingQuestion;}
+function clearProposal(){
+  state.proposal=null;const box=$('scenario-preview');box.hidden=true;box.replaceChildren();$('scenario-home-slot').append(box);
+}
+function acceptedBanner(){
+  const pending=!!state.pendingQuestion,txt='研究问题中有未确认的条件。上方数字仍按上一份已采用的口径计算，当前暂不能导出。';
+  $('pending-banner').hidden=!pending;$('question-confirmation').hidden=!pending;
+  if(pending){set('pending-banner',txt);const a=element('a','处理待确认条件 →');a.href=state.pendingQuestion==='empty'?'#question':'#scenario-preview';$('pending-banner').append(' ',a);set('question-confirmation',txt);set('summary-release','研究口径待确认');}
+  setExportButtons();
+}
+function confirmOriginal(){const pending=state.pendingQuestion;clearProposal();state.lastQuery='';if(pending){$('question').value=state.acceptedQuestion;state.pendingQuestion=null;state.questionBeforeEdit=state.acceptedQuestion;calculate();}acceptedBanner();notice('已保留原有口径，本次提议未进入汇报。');}
+function stageProposal(parsed,text,source){
+  if(parsed.kind==='none')return false;
+  if(source!=='research'&&state.pendingQuestion){notice('本次研究问题中已有待确认的条件，请先采用或忽略该条件。',true);$('scenario-preview').scrollIntoView({block:'center'});return true;}
+  state.proposal={parsed,text,source};
+  const study=source==='research'||source==='query';
+  const box=$('scenario-preview');$(study?'scenario-study-slot':'scenario-home-slot').append(box);box.hidden=false;box.replaceChildren();
+  const raw=workingRaw(),changes=parsed.changes||{},entries=Object.entries(changes).filter(([k])=>Object.hasOwn(formats,k));
+  box.append(element('h4',parsed.kind==='clarify'?'条件需要澄清':'仅预览 · 尚未采用本次条件'),element('p',parsed.message||'确认以下变化，再更新已采用口径。'));
+  if(parsed.kind==='proposal'&&entries.length){
+    try{
+      const trial={...raw,assumptions:{...raw.assumptions,...changes}},r=evaluate(trial,trial.market_cards);
+      const lines=element('div',undefined,'preview-fields');
+      for(const [key,next] of entries)lines.append(element('span',fieldLabels[key]+' '+formats[key](raw.assumptions[key]??0)+' → '+formats[key](next)));
+      box.append(lines,element('p','预览结果：'+r.advice+'。三年净贡献 '+signed(r.net/10000)+' 万元；回本需 '+fmt(r.threshold)+' 辆，达到客户门槛需 '+fmt(r.target.units)+' 辆。'));
+      const apply=element('button','采用本次条件','btn primary');apply.type='button';apply.id='scenario-apply';apply.addEventListener('click',()=>{
+        lastComparison=capture(state.result);for(const [id,key] of Object.entries(fields))if(Object.hasOwn(changes,key))$(id).value=String(changes[key]);
+        if(source==='research'){state.acceptedQuestion=text;state.questionBeforeEdit=text;state.raw.question=text;state.pendingQuestion=null;}
+        state.lastQuery='';clearProposal();calculate();if(source!=='research')checkResearch();acceptedBanner();notice('已采用新条件。预算建议、图表及汇报使用同一套假设。');
+      });const actions=element('div',undefined,'preview-actions');actions.append(apply);box.append(actions);
+    }catch(err){box.append(element('p','不能采用这组条件。'+errText(err),'field-error'));}
+  }
+  const wrap=box.querySelector('.preview-actions')||box.appendChild(element('div',undefined,'preview-actions'));
+  const ignore=element('button',source==='research'?'忽略提议，保留原研究问题':'关闭预览，保持当前口径','btn secondary');ignore.type='button';ignore.id='scenario-ignore';ignore.addEventListener('click',confirmOriginal);wrap.append(ignore);acceptedBanner();return true;
+}
+function checkResearch(initial=false,editing=false){
+  if(!state.raw)return;const text=$('question').value.trim();
+  if(!text){state.pendingQuestion='empty';clearProposal();acceptedBanner();set('question-confirmation','请填写研究问题。当前仍保留上次已采用的口径。');return;}
+  const parsed=parseScenario(text,workingRaw()),changes=parsed.changes||{};
+  if(parsed.kind!=='none'&&(parsed.kind==='clarify'||Object.entries(changes).some(([k,v])=>(state.raw.assumptions[k]??0)!==v))){
+    const fallback=editing&&state.questionBeforeEdit?state.questionBeforeEdit:state.acceptedQuestion;
+    if(initial||fallback===text)state.acceptedQuestion='按已确认的结构化假设，评估改款是否达到预算条件。';else state.acceptedQuestion=fallback;
+    state.raw.question=state.acceptedQuestion;state.pendingQuestion=text;calculate();stageProposal(parsed,text,'research');set('meeting-question',state.acceptedQuestion);return;
+  }
+  state.pendingQuestion=null;clearProposal();state.acceptedQuestion=text;state.raw.question=text;calculate();acceptedBanner();
+}
+function refreshRelease(){
+  if(!state.result){set('release-state','等待试算');set('release-summary','有效试算完成后检查正式外发条件。');set('summary-release','等待试算');set('release-id','');$('release-list').replaceChildren();$('release-issues').hidden=true;setExportButtons();return;}
+  const raw=workingRaw(),r=state.result,review=getReviewSnapshot(raw);
+  const release=assessRelease(raw,{...r,pendingQuestion:!!state.pendingQuestion,exportMode:'draft',templateDigest:state.templateDigest||'base'},review);
+  state.release=release;set('release-state',state.pendingQuestion?'研究口径待确认':release.ready?'可正式外发':'仅可出审阅草稿');set('summary-release',state.pendingQuestion?'研究口径待确认':release.ready?'外发检查通过':'审阅草稿 · '+release.issues.length+' 项待处理');
+  set('release-summary',state.pendingQuestion?'请先确认研究问题中的新条件，当前不能导出。':release.summary);set('release-id',(state.pendingQuestion?'上次采用口径的草稿编号 ':'当前草稿编号 ')+release.id+' · 内容追溯标识');
+  $('release-list').replaceChildren(...release.issues.map(item=>element('li',item.label+'。'+item.detail)));$('release-issues').hidden=!release.issues.length;
+  const statuses=new Map((review.items||[]).filter(i=>i.kind==='evidence'||i.key?.startsWith('card:')).map(i=>[i.targetId||i.key.slice(5),i.stale?'待复核':i.status]));
+  for(const row of $('card-list').children){let pill=row.querySelector('.review-state');if(!state.selected.has(row.dataset.id)){pill?.remove();continue;}if(!pill){pill=element('span',undefined,'review-state');row.querySelector('label')?.append(pill);}const st=statuses.get(row.dataset.id)||'待核';pill.textContent='人工'+st;pill.classList.toggle('confirmed',st==='已核');}
+  renderMarketChart($('market-chart'),r.market,focusSource,evidenceLimits(r),statuses,new Set(release.cautionIds||[]));setExportButtons();
+  const other=$('other-observations'),nonHistorical=r.nonHistorical||[];other.replaceChildren();other.hidden=!nonHistorical.length;
+  if(nonHistorical.length){other.append(element('strong','未列入历史市场图的资料'));for(const c of nonHistorical){const ft=evidenceFacets(c).fact_type,kind=({forecast:'预测',target:'目标'})[ft]||'性质待确认',p=element('p',c.id+' · '+kind+' · '+c.metric+' '+cardValue(c)+'。');const jump=element('button','核对出处','textbtn');jump.type='button';jump.addEventListener('click',()=>focusSource(c.id));p.append(' ',jump);other.append(p);}}
+}
+function keyNumber(n) { return Number.isFinite(n)? n.toString() : ''; }
+function safeSource(url) {
+  if(!url)return null;
+  try{const parsed=new URL(url);return ['http:','https:'].includes(parsed.protocol) ? parsed.href:null;}catch{return null;}
+}
+function href(label,url) { const a=element('a',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a; }
+function metricVal(id,value,unit) {const root=$(id);root.replaceChildren(document.createTextNode(value),element('small',unit));}
+function caseButtons(k) {for (const id of ['base','down']) $(id).setAttribute('aria-pressed',String(id===k));}
+function sameCard(a,b) {return ['id','report','metric','period','value','unit','source_url'].every(key=>a[key]===b[key]);}
+function cardValue(c) {return Number.isFinite(c.value)?fmt(c.value,6)+' '+c.unit:'数值待核';}
+
+function setCase(input,k,name='') {
+  validateCase(input);
+  lastComparison=state.raw&&input.question===state.raw.question?capture(state.result):null;
+  clearPDFPreviews();
+  set('source-status','');
+  const raw=structuredClone(input);
+  const seen=new Set(raw.market_cards.map(c=>c.id));
+  const cards=raw.market_cards.map(c=>{
+    const ref=state.supplement.find(x=>sameCard(c,x));
+    return ref?{...ref,...c,verified_locator:ref.locator}:c;
+  });
+  // Only attach compatible supplemental public material as an explicit opt-in.
+  const hasPublic=cards.some(c=>state.supplement.some(s=>sameCard(c,s)));
+  if(hasPublic) for(const c of state.supplement) {
+    if(!seen.has(c.id)&&!['M01','M02','M03'].includes(c.id)) cards.push(c);
+  }
+  Object.assign(state,{raw,sourceCase:structuredClone(input),cards,selected:seen,caseKey:k,result:null,error:'',lastQuery:'',acceptedQuestion:raw.question,questionBeforeEdit:raw.question,pendingQuestion:null});clearProposal();$('scenario-input').value='';
+  state.querySeq++;
+  $('query').value=''; set('search-results','检索后会显示匹配的证据及原文位置。');
+  $('question').value=raw.question;
+  set('launch-phase',Number.isInteger(raw.assumptions.launch_year)?raw.assumptions.launch_year+' 年上市项目':'上市前预算评审');
+  for(const [id,key] of Object.entries(fields)) $(id).value=keyNumber(raw.assumptions[key]??(key==='min_net_yuan'?0:undefined));
+  set('case-id',(k==='upload'?'已导入 · '+name+' · ':'案例编号 · ')+raw.case_id);
+  set('horizon',raw.assumptions.sales_horizon?.trim()?'销量口径为'+raw.assumptions.sales_horizon+'。':'销量时期未填写，默认按上市后三年相对维持现款的累计增量计算。');
+  $('outline-labels').replaceChildren(...raw.brief_outline.map(t=>element('li',t)));
+  caseButtons(k); renderCards(); calculate(); checkResearch(true);notice(''); fireCase('setCase');
+}
+async function loadCase(k) {
+  const seq=++state.seq;
+  try {
+    const name=k==='base'?'public.json':'public_downside.json';
+    const data=await readJSON('./data/'+name);
+    if(seq===state.seq) setCase(data,k);
+  }catch(e){if(seq===state.seq) notice('载入样例失败。'+errText(e)+'。本地体验请按 README 启动服务。',true);}
+}
+function tableRow(label,units,net) {
+  const tr=element('tr');
+  const th=element('td',label);tr.append(th,element('td',fmt(units)),element('td',signed(net/10000),net<0?'negative':''));
+  return tr;
+}
+function renderActions(list) {
+  const box=$('review-list');box.replaceChildren();
+  for(const a of list||[]){const p=element('p');p.append(element('strong',(a.owner||'复核')+' · '+a.check),document.createElement('br'),document.createTextNode(a.impact||''));box.append(p);}
+}
+function clearResult(msg) {
+  state.result=null; state.error=msg; $('deck').disabled=true;$('md').disabled=true;$('json').disabled=true;
+  set('input-error',msg);set('advice','待补充有效输入');set('condition','更正下方提示后，页面将重新生成建议。');set('net','—');set('threshold','—');set('margin','—');
+  set('scenario-label','当前情景');$('scenario-rows').replaceChildren();$('review-list').replaceChildren();
+  set('target-units','—');set('metric-third','—');set('target-status','');refreshRelease();
+  $('other-observations').hidden=true;
+  drawFinance(null);$('gate-row').replaceChildren();$('market-issues').hidden=true;$('market-chart').replaceChildren(element('p','请先更正输入，再查看本次汇报可引用的市场读数。','explain'));set('decision-summary','当前假设需要更正。');set('market-summary','请在研究区核对证据。');set('market-limits','更正输入后，将按本次选中的资料显示适用范围。');set('change-summary','当前输入尚不能形成一次有效试算。');document.querySelector('.summary').dataset.sign='';exportMessage('当前输入不完整，暂不能导出。',true);fireCase('invalid');
+}
+function calculate() {
+  if(!state.raw)return;
+  try {
+    const values={};
+    for(const [id,key] of Object.entries(fields)) {
+      const input=$(id), val=input.valueAsNumber;
+      if(input.value.trim()===''||!Number.isFinite(val)||val<0||(id==='units'&&!Number.isSafeInteger(val))||(id==='per'&&val<=0)){
+        throw new Error(({units:'累计增量销量须为非负整辆。',cost:'一次性投入须为非负数。',per:'单辆贡献须大于零。',target:'最低三年净贡献须为非负数。'})[id]);
+      } values[key]=val;
+    }
+    state.raw.assumptions={...state.raw.assumptions,...values};
+    const active=workingRaw();
+    if(!active.question)throw new Error('请填写本次研究问题。');
+    validateCase(active);
+    const r=evaluate(active,active.market_cards);state.result=r;state.error='';
+    set('input-error','');set('advice',r.advice);set('condition',r.condition);
+    const match=r.units===r.baseUnits&&r.units===r.downUnits?'两种估计相同':r.units===r.baseUnits?'当前 · 基准销量':r.units===r.downUnits?'当前 · 下行销量':'当前 · 自定义销量';
+    set('scenario-label',match);
+    metricVal('net',signed(r.net/10000),'万元');metricVal('threshold',fmt(r.threshold),'辆');
+    metricVal('target-units',fmt(r.target.units),'辆');set('target-status',r.target.amount>0?'客户门槛 '+fmt(r.target.amount/10000)+' 万元 · '+(r.target.met?'已达到':'仍差 '+fmt(-r.target.gapYuan/10000,6)+' 万元'):'客户净贡献门槛为 0 元，按回本条件表决');
+    document.querySelector('.summary').dataset.sign=r.net<0?'negative':r.net>0?'positive':'even';
+    const gap=r.units-r.threshold;
+    set('metric-third-label',r.target.amount>0?'客户达标销量':gap>=0?'销量安全余量':'回本销量缺口');
+    metricVal('metric-third',fmt(r.target.amount>0?r.target.units:Math.abs(gap)),'辆');
+    set('margin','本次试算采用 '+fmt(r.units)+' 辆累计增量');
+    drawFinance(r);renderComparison(r);renderGateCards(r);set('meeting-question',active.question);
+    set('decision-summary',r.decisionSummary||r.condition);set('market-summary',r.marketFinding||evidenceLimits(r));set('market-limits',evidenceLimits(r));
+    refreshRelease();
+    const issues=$('market-issues');issues.hidden=!r.marketIssues?.length;issues.replaceChildren();
+    if(!issues.hidden){issues.append(element('strong','存在口径冲突，以下证据暂不用于市场图表'));for(const issue of r.marketIssues){const row=element('p',issue.message);for(const id of issue.ids||[]){const btn=element('button','核对 '+id,'textbtn');btn.type='button';btn.addEventListener('click',()=>focusSource(id));row.append(' ',btn);}issues.append(row);}}
+    $('scenario-rows').replaceChildren(tableRow('基准估计',r.baseUnits,r.baseNet),tableRow('下行估计',r.downUnits,r.downNet),tableRow('当前试算',r.units,r.net));
+    renderActions(r.actions);
+    setExportButtons();
+    exportMessage(r.market.length?'':'当前没有可引用的定量市场证据。导出汇报会标记缺口。');
+    fireCase('evaluate');
+  }catch(e){clearResult(errText(e));}
+}
+
+function field(dl,name,value) {
+  if(!value&&value!==0)return;
+  dl.append(element('dt',name));const dd=element('dd');if(value instanceof Node)dd.append(value);else dd.textContent=String(value);dl.append(dd);
+}
+function citeDetails(c,canAnnotate=false) {
+  const d=element('details'),s=element('summary','核对出处');d.append(s);
+  const dl=element('dl');field(dl,'报告',c.report);field(dl,'统计指标',c.metric);field(dl,'覆盖时期',c.period);field(dl,'资料定位',c.locator);if(c.verified_locator!==c.locator)field(dl,'原文定位',c.verified_locator);
+  field(dl,'核验状态',c.status||'据输入文件，须核对原文');
+  field(dl,'来源',safeSource(c.source_url)?href('打开来源网页 ↗',safeSource(c.source_url)):c.source_url||'本地资料');
+  field(dl,'使用范围',c.scope);d.append(dl);
+  const facets=evidenceFacets(c),meta=[['地区','region'],['渠道','channel'],['事实性质','fact_type'],['动力','powertrain'],['车身','body_type'],['价格带','price_band'],['原文章节','section']];
+  const vocabulary={observed:'历史实绩',forecast:'预测',target:'经营目标',unknown:'未确认',retail:'零售',wholesale:'批发',delivery:'交付',all:'全部',suv:'SUV',sedan:'轿车',mpv:'MPV',fuel:'燃油',ice:'纯燃油',nev:'新能源',bev:'纯电',phev:'插混',erev:'增程',hybrid:'混合动力'};
+  for(const [label,k] of meta){const v=facets?.[k];if(v&&v!=='unknown')field(dl,label,vocabulary[v]||v);}
+  if(c.fact_origin==='human')field(dl,'分类依据（人工）',c.fact_basis);
+  if(c.quote)d.append(element('blockquote',c.quote));else d.append(element('p','此卡未附原文摘录。请打开来源核查后引用。','footnote'));
+  if(canAnnotate&&(facets.fact_type==='unknown'||c.fact_origin==='human')){
+    const form=element('form',undefined,'fact-edit'),group=element('fieldset'),legend=element('legend',c.fact_origin==='human'?'修订事实类型':'补充事实类型');group.append(legend,element('p','先查原表或上下文。分类只说明数字的性质，仍需另行核验。','footnote'));
+    const sl=element('label','资料中的数字属于'),sel=element('select');sel.className='fact-type';sel.required=true;
+    for(const [val,lbl] of [['','请选择'],['observed','历史实绩'],['forecast','预测'],['target','经营目标']]){const opt=element('option',lbl);opt.value=val;sel.append(opt);}sl.append(sel);
+    if(c.fact_origin==='human')sel.value=facets.fact_type;
+    const bl=element('label','判定依据（必填）'),basis=element('textarea');basis.className='fact-basis';basis.rows=2;basis.maxLength=1500;basis.required=true;basis.value=c.fact_origin==='human'?String(c.fact_basis||''):'';basis.placeholder='例如：引用报告第 2 页的范围说明，表中列示本期已成交数量。';bl.append(basis);
+    const submit=element('button','保存分类依据','btn secondary fact-save');submit.type='submit';const info=element('p',undefined,'fact-status');info.setAttribute('role','status');group.append(sl,bl,submit,info);form.append(group);
+    form.addEventListener('submit',async e=>{e.preventDefault();try{const {annotateFact}=await import('./fact-annotation.js'),i=state.cards.findIndex(x=>x===c);if(i<0)throw Error('当前资料已变化，请重新打开证据卡。');const updated=annotateFact(c,sel.value,basis.value.trim());state.cards=state.cards.map((x,j)=>j===i?updated:x);renderCards();calculate();refreshQuery();set('source-status',c.id+' 已保存分类依据。原文保留，人工核验仍须据本次快照确认。');fireCase('fact');focusSource(c.id);}catch(err){info.classList.add('error');info.textContent=errText(err);}});
+    d.append(form);
+  }
+  return d;
+}
+function renderCards() {
+  const list=$('card-list');list.replaceChildren();
+  for(const c of state.cards) {
+    const wrap=element('div',undefined,'sourcecard'),label=element('label'),cb=document.createElement('input');wrap.dataset.id=c.id;cb.type='checkbox';cb.checked=state.selected.has(c.id);
+    cb.addEventListener('change',()=>{
+      if(cb.checked)state.selected.add(c.id);else state.selected.delete(c.id);
+      updateCount();calculate();refreshQuery();
+    });
+    label.append(cb,element('span',c.id,'source-id'),element('span',c.metric+' · '+cardValue(c)));
+    const brief=element('div',c.period);brief.style.cssText='margin:2px 0 0 24px;font-size:12px;color:var(--soft)';
+    wrap.append(label,brief,citeDetails(c,true));list.append(wrap);
+  }
+  updateCount();
+}
+function updateCount(){set('selected-count',state.cards.length?'已选 '+state.selected.size+' / '+state.cards.length+' 张证据卡':'当前委托未附市场证据。可导入报告以补充来源。');}
+function refreshQuery(){if(state.lastQuery)runSearch(state.lastQuery);}
+function financeQuery(q) {return /(回本|盈亏|平衡点|净贡献|预算|立项|改变建议|建议何时|还值得|投不投|改款收益|最多.{0,6}投|单[车辆]贡献)/.test(q)&&!/(M\d\d|覆盖区间|原文位置)/i.test(q);}
+async function runSearch(q) {
+  q=q.trim();const seq=++state.querySeq,root=$('search-results');root.replaceChildren();state.lastQuery=q;
+  if(!q){root.textContent='请输入核对问题或点击一个示例问题。';return;}
+  const cards=selectedCards();
+  if(state.raw){const parsed=parseScenario(q,workingRaw());if(parsed.kind!=='none'&&(parsed.kind==='clarify'||Object.entries(parsed.changes||{}).some(([k,v])=>(state.raw.assumptions[k]??0)!==v))){if(stageProposal(parsed,q,state.pendingQuestion===q?'research':'query')){root.textContent='该提问包含试算条件。请核对上方预览后再决定是否采用。';return;}}}
+  root.textContent='正在检索已选资料…';
+  try{
+    const evidence=await askEvidence(q,cards);
+    if(seq!==state.querySeq)return;
+    root.replaceChildren();
+    const demand=/(目标|这款|本车|车型|燃油\s*SUV)/i.test(q)&&/(能.{0,4}卖|证明|需求|预测|支持.{0,4}销量|卖多少)/.test(q);
+    if(demand){root.append(element('h4','这组观测能支持哪项销量判断'),element('p',state.result?.marketFinding||'目前没有足以定量引用的市场观测。'),element('p',evidenceLimits(state.result)),element('p','本次试算的累计增量销量来自客户假设。复核改款效果时须与维持现款作对照。'));}
+    if(!demand&&financeQuery(q)&&state.result){const r=state.result,g=r.gates||{};
+      let answer='按当前投入 '+fmt(r.cost)+' 元和每辆 '+fmt(r.per)+' 元贡献，至少需要 '+fmt(r.threshold)+' 辆累计增量销量才能收回投入。当前 '+fmt(r.units)+' 辆对应净贡献 '+signed(r.net/10000)+' 万元。';
+      if(/(最多|上限|最高|能投|可投|投入能到|预算.{0,6}多少|预算.{0,6}降到)/.test(q)&&!/贡献.{0,8}(最低|降到)/.test(q)){
+        answer='保持当前销量 '+fmt(r.units)+' 辆和单辆贡献 '+fmt(r.per)+' 元不变，仅按回本，投入上限为 '+fmt(g.maxBudgetYuan/10000,6)+' 万元。等于该值刚好回本。';
+        if(r.target.amount>0)answer+=r.target.maxBudgetYuan==null?' 要达到已确认的客户净贡献门槛，没有可行的非负投入金额，即使不花改款预算也无法达标。':' 要达到已确认的客户净贡献门槛，投入上限为 '+fmt(r.target.maxBudgetYuan/10000,6)+' 万元。';
+      }else if(/单[辆车]贡献/.test(q)&&/降到|低于|至少|下限|最低|多少|改判/.test(q)){
+        answer=g.minPerYuan==null?'在当前销量为零、投入大于零的情况下，没有有限的单辆贡献能够回本。':g.minPerYuan===0?'当前投入为零，按试算公式，覆盖本次投入所需的最低单辆贡献为零。试算工具只接受正的单辆贡献。':'保持销量 '+fmt(r.units)+' 辆和投入 '+fmt(r.cost/10000,6)+' 万元不变，仅按回本，单辆贡献至少为 '+fmt(g.minPerYuan)+' 元/辆。下限按分向上取整。';
+        if(r.target.amount>0)answer+=r.target.minPerYuan==null?' 当前销量为零，没有有限的单辆贡献能达到已确认的正净贡献门槛。':' 要达到已确认的客户净贡献门槛，单辆贡献至少为 '+fmt(r.target.minPerYuan,2)+' 元/辆（向上取到分）。';
+      }
+      if(r.target.amount>0)answer+=' 本次客户净贡献门槛为 '+fmt(r.target.amount/10000)+' 万元，需累计增量 '+fmt(r.target.units)+' 辆，当前'+(r.target.met?'已达到。':'仍差 '+fmt(-r.target.gapYuan/10000,6)+' 万元。');
+      root.append(element('h4','按客户试算回答'),element('p',answer),
+        element('p','依据为 '+(state.raw.assumptions.evidence_id||'A01')+' 客户模拟试算。'+r.condition,'footnote'));return;}
+    const supported=evidence.status==='supported',hits=(supported?evidence.matches:evidence.related||[]).filter(x=>x.card).slice(0,3);
+    if(!supported){root.append(element('h4',evidence.status==='ambiguous'?'需要明确口径':'当前资料不足以回答'),element('p',evidence.reason||'没有找到能直接支撑这个回答的证据。'));}
+    if(!hits.length){if(!root.children.length)root.append(element('p','在已选资料中未检索到对应证据。可更换关键词、勾选相关资料或导入含原文的报告。'));return;}
+    root.append(element('h4',supported?'可引用的匹配证据':'仅供核对的相关材料'));
+    const disputed=new Set((state.result?.marketIssues||[]).flatMap(i=>i.ids||[]));
+    for(const {card:c} of hits){const div=element('div',undefined,'hit');
+      div.append(element('strong',c.id+' · '+c.metric+' '+cardValue(c)),
+        element('p',c.period+' ｜ '+c.report),element('p','定位：'+(c.verified_locator||c.locator)),citeDetails(c));root.append(div);}
+    if(!supported)return;
+    if(hits.some(x=>disputed.has(x.card.id))){root.append(element('p','命中证据中含同口径矛盾读数。请在资料范围核对各原文并明确取舍，再将其用于汇报。','scope-note'));return;}
+    const apply=element('button','仅将上述匹配卡用于汇报','btn secondary');apply.type='button';
+    apply.addEventListener('click',()=>{state.selected=new Set(hits.map(x=>x.card.id));renderCards();calculate();root.append(element('p','已更新本次汇报的资料范围。','footnote'));apply.disabled=true;});
+    root.append(apply);
+  }catch(e){if(seq===state.querySeq)root.textContent='检索失败。'+errText(e);}
+}
+function saveBlob(blob,name) {
+  const url=URL.createObjectURL(blob),a=element('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+async function deliver(kind,mode='draft') {
+  if(!state.result||state.busy)return;
+  if(state.pendingQuestion){exportMessage('研究问题含有未确认条件，请先确认采用口径。',true);return;}
+  const snapshot=structuredClone(workingRaw()),res=structuredClone(state.result),template=state.template;
+  res.review=getReviewSnapshot(snapshot);res.exportMode=mode;res.templateDigest=state.templateDigest||'base';res.release=assessRelease(snapshot,res,res.review);
+  if(mode==='final'&&!res.release.ready){$('release-issues').open=true;exportMessage('正式外发未通过检查。'+res.release.summary+' 可先下载标明审阅状态的草稿。',true);return;}
+  const modeName=mode==='final'?'正式外发':'审阅草稿';
+  const id=String(snapshot.case_id||'决策汇报').replace(/[\\\/:*?"<>|\u0000-\u001f]/g,'_').slice(0,75);
+  const name=id+'_'+res.units+'辆';state.busy=true;setExportButtons();
+  try{
+    if(kind==='deck'){exportMessage('正在生成四页可编辑 PPTX…');const blob=await makeDeck(snapshot,res,template);saveBlob(blob,name+'_'+modeName+'_'+res.release.id+'.pptx');}
+    if(kind==='md')saveBlob(new Blob([getOutline(snapshot,res)],{type:'text/markdown;charset=utf-8'}),name+'_'+modeName+'_'+res.release.id+'_提纲.md');
+    if(kind==='pack'){exportMessage('正在生成正式交付包与文件清单…');const {makeDeliveryPack}=await import('./delivery.js');saveBlob(await makeDeliveryPack(snapshot,res,template),name+'_'+res.release.id+'_正式交付包.zip');}
+    if(kind==='json')saveBlob(new Blob([JSON.stringify(snapshot,null,2)],{type:'application/json'}),name+'_当前输入.json');
+    exportMessage(kind==='json'?'已生成当前输入文件，浏览器将开始下载。':modeName+'已生成，编号 '+res.release.id+'。浏览器将开始下载。');
+  }catch(e){exportMessage('导出失败。'+errText(e),true);}
+  finally{state.busy=false;setExportButtons();}
+}
+for(const k of ['base','down'])$(k).addEventListener('click',()=>loadCase(k));
+for(const [trigger,file] of [['import-json','case-file'],['add-source','source-file'],['choose-template','template-file']]) $(trigger).addEventListener('click',()=>$(file).click());
+for(const k of ['deck','md','json'])$(k).addEventListener('click',()=>deliver(k));
+$('final-deck').addEventListener('click',()=>deliver('deck','final'));$('final-md').addEventListener('click',()=>deliver('md','final'));
+$('final-pack').addEventListener('click',()=>deliver('pack','final'));$('verify-pack').addEventListener('click',()=>$('verify-pack-file').click());
+$('verify-pack-file').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const el=$('verify-pack-status');el.classList.remove('error');el.textContent='正在本机核对文件…';try{const {verifyDeliveryPack}=await import('./delivery.js'),v=await verifyDeliveryPack(f);el.classList.toggle('error',!v.ok);el.textContent=(v.ok?'文件摘要全部一致。':'发现不一致的文件。')+' 交付编号 '+v.id+'。'+v.files.map(x=>x.name+'（'+(x.match?'一致':'不一致')+'）').join('、')+'。摘要核对不等同于电子签名。';}catch(err){el.classList.add('error');el.textContent='未通过核对。'+errText(err);}});
+$('scenario-jump').addEventListener('click',()=>{const field=$('scenario-input');field.scrollIntoView({block:'center',behavior:'instant'});field.focus({preventScroll:true});});
+for(const id of Object.keys(fields)) $(id).addEventListener('input',()=>{calculate();if(state.result)checkResearch();refreshQuery();});
+for(const id of Object.keys(fields)) $(id).addEventListener('focus',()=>{lastComparison=capture(state.result);});
+let lastKeystroke=0;
+for(const id of Object.keys(fields)) $(id).addEventListener('beforeinput',e=>{const now=performance.now();if(state.result&&(now-lastKeystroke>650||String(e.data||'').length>1))lastComparison=capture(state.result);lastKeystroke=now;});
+$('try-threshold').addEventListener('click',()=>{if(state.result)applyUnits(state.result.threshold);});
+let questionTimer;
+$('question').addEventListener('focus',()=>{if(!state.pendingQuestion)state.questionBeforeEdit=state.acceptedQuestion;});
+$('question').addEventListener('input',()=>{checkResearch(false,true);clearTimeout(questionTimer);questionTimer=setTimeout(()=>{if(!state.pendingQuestion&&$('question').value.trim())runSearch($('question').value);},400);});
+$('scenario-form').addEventListener('submit',e=>{e.preventDefault();if(!state.raw)return;const q=$('scenario-input').value.trim(),parsed=parseScenario(q,workingRaw());if(!stageProposal(parsed,q,'meeting')){if(state.pendingQuestion){notice('请先处理研究问题中待确认的条件。',true);return;}clearProposal();const box=$('scenario-preview');box.hidden=false;box.append(element('h4','未识别到可计算的条件'),element('p','请明确填写要修改的指标、数值和单位。例如“销量降到 2.4 万辆”。也可以直接修改右侧试算字段。'));}});
+window.addEventListener('suv:reviewchange',refreshRelease);
+$('formula-btn').addEventListener('click',()=>{const detail=$('formula-detail');detail.hidden=!detail.hidden;$('formula-btn').setAttribute('aria-expanded',String(!detail.hidden));set('formula-btn',detail.hidden?'查看公式':'收起公式');});
+$('ask').addEventListener('submit',e=>{e.preventDefault();runSearch($('query').value);});
+for(const btn of document.querySelectorAll('[data-query]'))btn.addEventListener('click',()=>{$('query').value=btn.dataset.query;runSearch(btn.dataset.query);});
+$('use-question').addEventListener('click',()=>{$('query').value=$('question').value;runSearch($('question').value);});
+$('case-file').addEventListener('change',async e=>{
+  const file=e.target.files[0];e.target.value='';if(!file)return;
+  const seq=++state.seq;
+  try{
+    if(file.size>12*1024*1024)throw new Error('请使用不超过 12 MB 的案例 JSON。');
+    const data=JSON.parse((await file.text()).replace(/^\uFEFF/,''));
+    if(seq===state.seq){setCase(data,'upload',file.name);notice('已使用导入的 JSON 重新生成试算。');}
+  }catch(err){if(seq===state.seq){const keep=state.raw?(state.result?'原委托「'+state.raw.case_id+'」和当前试算仍然有效，可继续操作。':'原委托「'+state.raw.case_id+'」及当前输入保持不变。'):'当前尚未载入有效委托。';notice('导入失败。'+keep+' '+errText(err),true);}}
+});
+$('source-file').addEventListener('change',async e=>{
+  const files=[...e.target.files];e.target.value='';if(!files.length||!state.raw)return;
+  const original=state.raw,seq=state.seq;set('selected-count','正在读取本地报告…');
+  const failures=[];let count=0;
+  for(const f of files){
+    try{
+      if(/\.pdf$/i.test(f.name))attachPDFPreview(f);
+      const found=await importEvidence(f);
+      if(state.raw!==original||state.seq!==seq)return;
+      if(!found?.length)throw new Error('未识别到可引用数字。扫描版 PDF 可提供带原句与数字的 TXT。');
+      for(const card of found){
+        const base=String(card.id||'LOCAL'),used=new Set(state.cards.map(c=>c.id));
+        let id=base,n=2;while(used.has(id))id=base+'-'+(n++);
+        state.cards.push({...card,id});count++;
+      }
+    }catch(err){failures.push(f.name+'：'+errText(err));}
+  }
+  renderCards();calculate();const msg=(count?'新增 '+count+' 张待核对证据卡。请核对出处，并勾选要用于汇报的卡片。':'')+failures.join('；');
+  set('source-status',msg);$('source-status').classList.toggle('field-error',failures.length>0);notice(msg,failures.length>0);
+});
+let templateSeq=0;
+async function templateHash(buf){if(!crypto.subtle)throw Error('模板编号需在本机服务或 HTTPS 连接下生成。');const dig=await crypto.subtle.digest('SHA-256',buf);return [...new Uint8Array(dig)].map(b=>b.toString(16).padStart(2,'0')).join('');}
+$('template-file').addEventListener('change',async e=>{
+  const file=e.target.files[0];e.target.value='';if(!file)return;
+  const seq=++templateSeq;
+  try{
+    if(!/\.pptx$/i.test(file.name)||file.size>16*1024*1024)throw new Error('请使用不超过 16 MB 的兼容四页 .pptx。');
+    if(!state.result)throw new Error('请先补充有效输入和证据卡。');
+    exportMessage('正在核查模板结构…');const buf=await file.arrayBuffer(),digest=await templateHash(buf);await makeDeck(workingRaw(),{...state.result,exportMode:'draft',review:getReviewSnapshot(workingRaw()),templateDigest:digest},buf);
+    if(seq!==templateSeq)return;
+    state.template=buf;state.templateDigest=digest;state.templateLabel=file.name;set('template-name',file.name);$('reset-template').hidden=false;refreshRelease();exportMessage('模板结构已核查，可以导出。');
+  }catch(err){if(seq===templateSeq)exportMessage('未替换当前模板。'+errText(err),true);}
+});
+$('reset-template').addEventListener('click',()=>{templateSeq++;state.template=null;state.templateDigest='base';state.templateLabel='赛题四页基础模板';set('template-name',state.templateLabel);$('reset-template').hidden=true;refreshRelease();exportMessage('已恢复基础模板。');});
+
+async function start(){
+  const nav=[...document.querySelectorAll('.headrow nav a')],sections=nav.map(a=>document.querySelector(a.hash));
+  function markNav(){const current=[...sections].reverse().find(s=>s.getBoundingClientRect().top<=125)||sections[0];for(const a of nav){if(a.hash==='#'+current.id)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');}}
+  let queued=false;window.addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;markNav();});}},{passive:true});markNav();
+  const online=location.hostname==='foreignstage.github.io';$('offline-link').hidden=!online;$('offline-tip').hidden=online;
+  try{const src=await readJSON('./data/sources.json');state.supplement=Array.isArray(src)?src:[];}catch{/* Base cases carry complete source fields independently. */}
+  mountHandoff({container:$('review-handoff'),getCase:()=>state.raw?structuredClone(workingRaw()):null,getResult:()=>state.result,
+    getContext:()=>({sourceCase:state.sourceCase,availableCards:state.cards,selectedIds:[...state.selected],templateName:state.templateLabel,templateBytes:state.template}),
+    onRestore:async (input,ctx)=>{
+      validateCase(input);const selected=new Set(ctx?.selectedIds||input.market_cards.map(c=>c.id));
+      const pool=structuredClone(ctx?.availableCards||input.market_cards);validateCase({...input,market_cards:pool});const active=pool.filter(c=>selected.has(c.id));
+      if(selected.size!==active.length)throw Error('交接包所选卡与可用资料不一致。');
+      const template=ctx?.templateBytes||null,digest=template?await templateHash(template):'base';if(template)await makeDeck({...input,market_cards:active},{...evaluate({...input,market_cards:active},active),exportMode:'draft',templateDigest:digest},template);
+      if(ctx?.sourceCase)validateCase(ctx.sourceCase);
+      setCase(input,'upload','审阅交接');state.sourceCase=structuredClone(ctx?.sourceCase||input);state.cards=pool;state.selected=selected;state.template=template;state.templateDigest=digest;state.templateLabel=ctx?.templateName||'赛题四页基础模板';set('template-name',state.templateLabel);$('reset-template').hidden=!template;
+      renderCards();calculate();notice('已恢复委托、所选资料和模板。');fireCase('restore');
+    }});
+  await loadCase('base');
+}
+start();
