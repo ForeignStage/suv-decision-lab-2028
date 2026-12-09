@@ -1,49 +1,110 @@
-/* Committee decision model. Money is calculated in integer fen; display uses yuan. */
-const N = new Intl.NumberFormat("zh-CN",{maximumFractionDigits:2});
-export const fmt = n => N.format(n);
-const money=(yuan)=>Math.abs(yuan)>=10000 ? fmt(yuan/10000)+" 万元" : fmt(yuan)+" 元";
-const signedMoney=n=>(n>0?"+":n<0?"−":"")+money(Math.abs(n));
-const unitsKeys=["active_incremental_units","expected_incremental_units","downside_incremental_units"];
-function textField(x,key,where=""){if(typeof x!=="string" || !x.trim()) throw Error(where+key+" 不能为空");}
-function moneyOK(x){return Number.isFinite(x)&&x>=0&&Number.isSafeInteger(Math.round(x*100))&&Math.abs(x-Math.round(x*100)/100)<1e-8;}
+/* Monetary arithmetic uses integer fen; presentation converts to yuan/wan only at the edge. */
+import validateStructure from './schema/validate-case.js';
+const N=new Intl.NumberFormat('zh-CN',{maximumFractionDigits:2});
+export const fmt=n=>N.format(n);
+const W=new Intl.NumberFormat('zh-CN',{maximumFractionDigits:6});
+const money=n=>Math.abs(n)>=10000?W.format(n/10000)+' 万元':fmt(n)+' 元';
+const signed=n=>(n>0?'+':n<0?'−':'')+money(Math.abs(n));
+const labels={question:'研究问题',case_id:'案例编号',assumptions:'客户假设',currency:'人民币币种',market_cards:'市场证据',brief_outline:'四页标题',one_time_cost_yuan:'一次性投入',contribution_per_unit_yuan:'单辆贡献',expected_incremental_units:'基准增量销量',downside_incremental_units:'下行增量销量',active_incremental_units:'当前增量销量'};
+const numKeys=['active_incremental_units','expected_incremental_units','downside_incremental_units'];
+function unitMoney(x){return Number.isFinite(x)&&Number.isSafeInteger(Math.round(x*100))&&Math.abs(x-Math.round(x*100)/100)<1e-9;}
+export const defaultHorizon='上市后三年，相对维持现款的累计增量销量';
+export function validateScope(a){
+ const input=a.sales_horizon;
+ if(input==null)return; // The public contest schema uses this stated default when omitted.
+ const t=input.normalize('NFKC').replace(/\s/g,'').toLowerCase();
+ const incompatible=/(?:每年|年均|平均每年|每月|月均|单年|单月|首年|次年|第[一二三123]年|同比|环比|较[去上]年|相对竞品|较竞品|年化|annualaverage|peryear|annualsales)/.test(t)
+  ||/(?:销量总量|总销量|全车型销量|绝对销量|累计销售总数|totalvehiclesales)/.test(t.replace(/(?:不是|非|不含)(?:总销量|绝对销量)/g,''))
+  ||Array.from(t.matchAll(/(?:上市后|投产后|^|[，,、])(?:第)?(\d+(?:\.\d+)?|[一二两三四五六七八九十]+)(?:个)?(年|月|季度)/g)).some(m=>!['3年','三年','36月','三十六月','12季度','十二季度'].includes(m[1]+m[2]));
+ const three=/(?:[3三]年|36个月|36月|三十六个月|12个?季度|十二个?季度|3years?|threeyears?)/.test(t);
+ const inc=/增量|增销|多卖|多售|新增销量|增售|incremental|additionalunits/.test(t);
+ if(incompatible||!three||!inc)throw Error('assumptions.sales_horizon 与三年增量模型不符。请确认输入为“'+defaultHorizon+'”，不要用单年销量、总销量或相对其他对照的变化代入。');
+}
 export function validateCase(raw){
- if(!raw||typeof raw!=="object"||Array.isArray(raw))throw Error("输入应为一个 JSON 对象");
- textField(raw.question,"question（研究问题）");textField(raw.case_id,"case_id（案例编号）");
- const a=raw.assumptions;if(!a||typeof a!=="object")throw Error("缺少 assumptions（客户假设）");
- if(a.currency!=="CNY")throw Error("assumptions.currency 须为 CNY；请先统一换算为人民币");
- if(!moneyOK(a.one_time_cost_yuan))throw Error("one_time_cost_yuan（一次性投入）须为非负人民币金额，最多两位小数");
- if(!moneyOK(a.contribution_per_unit_yuan)||Math.round(a.contribution_per_unit_yuan*100)===0)throw Error("contribution_per_unit_yuan（单辆贡献）须大于零，最多两位小数；当前模型不适用非正单辆贡献");
- for(const k of unitsKeys){if(!Number.isSafeInteger(a[k])||a[k]<0)throw Error(k+" 须为非负整辆数");if(!Number.isSafeInteger(a[k]*Math.round(a.contribution_per_unit_yuan*100)))throw Error(k+" 超出安全计算范围");}
- if(!Array.isArray(raw.market_cards))throw Error("market_cards 应为证据卡数组，可为空");
- const ids=new Set();for(const [i,c] of raw.market_cards.entries()){if(!c||typeof c!=="object")throw Error("market_cards["+i+"] 不是证据卡");for(const k of ["id","report","metric","period","unit","locator"])textField(c[k],k,"market_cards["+i+"].");if(!Number.isFinite(c.value) && !(c.value===null && c.status && /待核|未确认|人工/.test(c.status)))throw Error("market_cards["+i+"].value 须为有限数值");if(ids.has(c.id))throw Error("证据卡编号重复："+c.id);ids.add(c.id);}
- if(!Array.isArray(raw.brief_outline)||raw.brief_outline.length!==4||raw.brief_outline.some(x=>typeof x!=="string"||!x.trim()))throw Error("brief_outline 须包含四个非空页标题");
+ if(!validateStructure(raw)){
+  const e=validateStructure.errors[0],key=e.params.missingProperty||e.instancePath.split('/').pop()||'输入',path=e.instancePath+(e.params.missingProperty?'/'+e.params.missingProperty:'');
+  const reason={required:'缺少必填字段',pattern:'须为非空文字',minItems:'需提供四个页标题',maxItems:'需提供四个页标题',const:(key==='currency'?'须使用人民币 CNY':key==='sales_horizon_years'?'须为 3 年':key==='sales_basis'?'须为相对维持现款的累计增量（incremental_vs_carryover）':'不符合约定值'),exclusiveMinimum:'须大于零',minimum:'不能为负数',maximum:'超出安全计算范围',type:'需要'+({integer:'整辆或整数',array:'数组',string:'文字',object:'对象',number:'数值'}[e.params.type]||'正确的数据类型')};
+  throw Error((labels[key]||key)+'（'+(path||'/')+'）'+(reason[e.keyword]||'格式不符合业务输入约定'));
+ }
+ const a=raw.assumptions;validateScope(a);
+ for(const k of ['one_time_cost_yuan','contribution_per_unit_yuan']) if(!unitMoney(a[k])||(k==='contribution_per_unit_yuan'&&!Math.round(a[k]*100)))throw Error(k+' 须为有效人民币金额，最多两位小数');
+ for(const k of numKeys)if(!Number.isSafeInteger(a[k]*Math.round(a.contribution_per_unit_yuan*100)))throw Error(k+' 超出精确到分的计算范围');
+ const ids=new Set();for(const [i,c] of raw.market_cards.entries()){
+  if(c.value===null&&!(typeof c.status==='string'&&/待核|未确认|人工/.test(c.status)))throw Error('market_cards['+i+'].value 缺数时须标明待核');
+  if(ids.has(c.id))throw Error('证据卡编号重复：'+c.id);ids.add(c.id);
+ }
  return raw;
+}
+function fullDate(c){if(!/整月|全月/.test(c.period))return null;const x=c.period.match(/(\d{4})[-年./]\s*(\d{1,2})/);return x?[Number(x[1]),Number(x[2])]:null;}
+const norm=v=>String(v??'').normalize('NFKC').replace(/[\s，,]/g,'').toLowerCase();
+export function auditMarket(cards){
+ const groups=new Map(),issues=[],omit=new Set();
+ for(const c of cards){
+  const d=fullDate(c),period=d?d[0]+'-'+d[1]+'(整月)':norm(c.period);
+  const metric=norm(c.metric),object=norm(c.object)||(['全国乘用车','燃油乘用车','全国燃油车'].find(x=>metric.includes(x))||'');
+  const unit=norm(c.unit),spec=({辆:['辆',1],万辆:['辆',10000],元:['元',1],万元:['元',10000]})[unit]||[unit,1];
+  const k=JSON.stringify([metric,object,period,spec[0]]),v=c.value*spec[1];if(!groups.has(k))groups.set(k,[]);groups.get(k).push([c,v]);
+ }
+ for(const g of groups.values()){
+  if(!g.some(e=>Math.abs(e[1]-g[0][1])>1e-8*Math.max(1,Math.abs(e[1]),Math.abs(g[0][1]))))continue;
+  const ids=g.map(e=>e[0].id);ids.forEach(x=>omit.add(x));
+  issues.push({ids,message:ids.join('、')+' 的统计对象、指标与期间相同，但读数不一致（'+g.map(([c])=>c.id+' '+fmt(c.value)+c.unit).join(' / ')+'）。暂不用于市场图；核对原文后保留可信来源。'});
+ }
+ return {issues,eligible:cards.filter(c=>!omit.has(c.id))};
+}
+export function describeMarket(cards){
+ if(!cards.length)return '未选取定量市场证据。可以复算客户假设，暂不能判断市场是否支持销量预期。';
+ const agg=cards.find(c=>c.object==='全国乘用车'&&c.measure==='零售量同比'&&c.unit==='%');
+ const fuel=cards.find(c=>c.object==='燃油乘用车'&&c.measure==='零售量同比'&&c.unit==='%');
+ const suv=cards.find(c=>/SUV/i.test(c.object||c.metric)&&!/燃油/.test(c.object||c.metric));
+ if(agg&&fuel&&agg.period===fuel.period&&fullDate(agg)){const d=fuel.value-agg.value;return agg.period+'，燃油乘用车零售同比增速'+(d===0?'与整体持平':(d<0?'低于':'高于')+'乘用车整体 '+fmt(Math.abs(d))+' 个百分点')+'（'+fuel.id+'、'+agg.id+'）。'+(suv?'同为 SUV 的观测含多种动力，两个分类不能相乘。':'应单独验证目标价位燃油 SUV 的订单与转化。');}
+ if(suv&&fuel)return suv.id+' 描述全部动力 SUV，'+fuel.id+' 描述燃油乘用车。两项统计有交叉，无法据此算出燃油 SUV 销量。';
+ const full=cards.filter(c=>fullDate(c)).sort((a,b)=>fullDate(a)[0]-fullDate(b)[0]);
+ for(const a of full){const b=full.findLast(x=>x.metric===a.metric&&x.unit===a.unit&&(x.object||'')===(a.object||'')&&fullDate(a)[1]===fullDate(x)[1]&&fullDate(x)[0]>fullDate(a)[0]);if(b){const d=+(b.value-a.value).toFixed(6),u=a.unit==='%'?'个百分点':a.unit;return fullDate(b)[0]+' 年 '+fullDate(b)[1]+' 月'+b.metric+'较 '+fullDate(a)[0]+' 年同月'+(d===0?'持平':(d<0?'少 ':'多 ')+fmt(Math.abs(d))+' '+u)+'（'+a.id+'、'+b.id+'）。这是两个整月观测，不能据此预测单车增量。';}}
+ const c=suv||cards[0];return c.id+' 记录'+c.period+'的'+c.metric+'为 '+fmt(c.value)+' '+c.unit+'。'+(/部分月/.test(c.period)?'仅覆盖所列日期，不得外推整月。':suv?'SUV 统计含多种动力，需补目标价格带与动力交叉数据。':'用作市场背景，仍须核对目标车型的适用范围。');
+}
+export function describeLimits(cards){
+ if(!cards.length)return '当前没有可用于推断市场的数值。请补充目标车型或相关细分市场资料。';
+ const kind=c=>(String(c.object||'')+' '+String(c.metric||'')).normalize('NFKC');
+ const direct=cards.find(c=>/(燃油|汽油).{0,12}suv|suv.{0,12}(燃油|汽油)/i.test(kind(c)));
+ if(direct)return direct.id+' 包含燃油 SUV 的细分观测。它描述已观察到的市场；仍需证明本车型改款相对维持现款会增加多少销量，并剔除同系替代与促销影响。';
+ const body=cards.some(c=>/suv/i.test(kind(c))),fuel=cards.some(c=>/燃油|汽油/.test(kind(c)));
+ if(body&&fuel)return 'SUV 是车身分类，燃油是动力分类。两项边际统计不能相乘为燃油 SUV 数据，更不能证明改款比维持现款多卖多少辆。';
+ if(body)return '这些 SUV 观测没有同时确认燃油动力与目标价格带。仍须补同价位订单与维持现款对照。';
+ if(fuel)return '燃油车数据涵盖多种车身。目标 SUV 的价位、地区、改款相对现款增量仍需核实。';
+ return '按所选资料的统计对象和时期引用；未获得目标燃油 SUV 相对维持现款的增量证据。';
 }
 export function evaluate(raw,selectedCards=raw.market_cards){
  validateCase(raw);const a=raw.assumptions,units=a.active_incremental_units,cost=a.one_time_cost_yuan,per=a.contribution_per_unit_yuan,baseUnits=a.expected_incremental_units,downUnits=a.downside_incremental_units;
- const C=BigInt(Math.round(cost*100)),P=BigInt(Math.round(per*100)),calc=n=>Number(BigInt(n)*P-C)/100;
+ const C=BigInt(Math.round(cost*100)),P=BigInt(Math.round(per*100)),U=BigInt(units),calc=n=>Number(BigInt(n)*P-C)/100;
  const threshold=Number((C+P-1n)/P),net=calc(units),baseNet=calc(baseUnits),downNet=calc(downUnits);
- const advice=net>0?"有条件推进":net===0?"持平，提交复审":"按当前预算暂缓";
- const condition=net>0?"当前预计比回本线多 "+fmt(units-threshold)+" 辆。核实现款基线、真实增量和单辆贡献后，再决定是否拨付预算。":net===0?"按当前试算刚好回本，没有安全余量。确认销量及贡献有上行空间，或取得更低预算后再审。":"距离回本线还差 "+fmt(threshold-units)+" 辆。若销量和单辆贡献维持当前假设，一次性投入最高为 "+money(Number(BigInt(units)*P)/100)+" 才能回本。";
+ const gates={maxBudgetYuan:Number(U*P)/100,minPerYuan:U?Number((C+U-1n)/U)/100:C===0n?0:null,volumeGap:units-threshold,costHeadroomYuan:net,cushionPct:units?(units-threshold)/units*100:null,netPer1000:Number(1000n*P)/100};
+ const advice=net>0?'有条件推进':net===0?'持平，提交复审':'按当前预算暂缓';
+ const condition=net>0?'预计高出回本线 '+fmt(units-threshold)+' 辆。先验证相对现款的真实增量及净单车贡献，通过后再拨款。':net===0?'三年贡献恰好覆盖投入，没有安全余量。取得更低报价或更充分的增量证据后再审。':'距离回本线还差 '+fmt(threshold-units)+' 辆。销量与单辆贡献不变时，投资降至 '+money(gates.maxBudgetYuan)+' 才能覆盖。';
+ const decisionSummary=net>0?'保留改款机会，先验证销量与单辆贡献；按本次假设可覆盖投入，尚不能据此承诺全额预算。':net===0?'暂不承诺预算。当前没有承担预测误差的空间，应比较维持现款与其他可选投入。':'不按当前预算立项。可带着可验证的新报价、贡献或销量预期重提，而无需改写市场事实。';
  const actions=[
- {owner:"销售与渠道",check:"按目标价位、地区核对燃油 SUV 零售、有效订单和转化率。",impact:"三年增量低于 "+fmt(threshold)+" 辆，暂缓或重谈预算。"},
- {owner:"产品与研究",check:"用维持现款作为对照，剔除竞品促销、季节性与自家车型替代。",impact:"剔除替代后重算真实增量；仅回本则提交复审。"},
- {owner:"财务与采购",check:"复核优惠、返利后的单辆贡献及一次性改款报价。",impact:"按新贡献和报价重算，净贡献为负则不按原预算立项。"},
- {owner:"产品委员会",check:"对照维持现款及下一次产品机会，明确预算占用与最低回报要求。",impact:"仅回本或低于委员会门槛，保留预算并提交复议。"}];
- const market=(Array.isArray(selectedCards)?selectedCards:[]).filter(c=>c&&Number.isFinite(c.value)&&!c.excluded);
- return {units,cost,per,net,threshold,baseUnits,downUnits,baseNet,downNet,advice,condition,actions,market};
+ {owner:'销售与渠道',check:'提交同价位燃油 SUV 的区域订单、退订与转化区间。',impact:'三年真实增量低于 '+fmt(threshold)+' 辆，按原预算暂缓。'},
+ {owner:'产品与研究',check:'用维持现款作对照，扣除同系车型替代与促销拉动。',impact:'将归因后的增量重新试算；仅回本则提交复审。'},
+ {owner:'财务与采购',check:'复核实际成交价、返利和新增成本，取得一次性投入报价。',impact:units?'按当前销量，单辆至少贡献 '+fmt(gates.minPerYuan)+' 元才能覆盖现有投入。':'当前销量为零，不能用提高单辆贡献覆盖正投入。'},
+ {owner:'产品委员会',check:'比较维持现款及其他产品机会的收益和占用资源。',impact:'当前最多承担 '+money(gates.maxBudgetYuan)+' 投入；仅回本仍须权衡其他机会。'}];
+ const marketAll=(Array.isArray(selectedCards)?selectedCards:[]).filter(c=>c&&Number.isFinite(c.value)&&!c.excluded);
+ const {issues:marketIssues,eligible:market}=auditMarket(marketAll);
+ const marketFinding=marketIssues.length?marketIssues[0].message+(market.length?' 其余无冲突证据可单独使用。':'') : describeMarket(market);
+ return {units,cost,per,net,threshold,baseUnits,downUnits,baseNet,downNet,advice,condition,actions,market,marketAll,marketIssues,gates,decisionSummary,marketFinding,marketLimits:describeLimits(market)};
 }
-const plain=x=>String(x??"").replace(/[\r\n]+/g," ").replace(/[|]/g,"／").replace(/</g,"〈").replace(/>/g,"〉");
-function safeURL(v){try{const u=new URL(v);return ["http:","https:"].includes(u.protocol)?u.href:"";}catch{return "";}}
-export function getOutline(raw,r){const a=raw.assumptions,t=raw.brief_outline;
- const cards=r.market.map(c=>"- **"+plain(c.id)+"**　"+plain(c.metric)+" "+fmt(c.value)+" "+plain(c.unit)+"。期间为 "+plain(c.period)+"。来源为《"+plain(c.report)+"》，"+plain(c.locator)+"。"+(c.status?" 核验状态为"+plain(c.status)+"。":"")+(c.quote?" 原文摘录：“"+plain(c.quote)+"”。":"")+(safeURL(c.source_url)?" [打开出处]("+safeURL(c.source_url)+")":""));
- return ["# 燃油 SUV 改款预算委员会汇报提纲","案例 "+plain(raw.case_id)+"　｜　"+plain(raw.question),
- "## 1　"+plain(t[0]),"**"+r.advice+"。** 当前按上市后三年、相对维持现款累计增量 "+fmt(r.units)+" 辆测算，三年净贡献 "+signedMoney(r.net)+"。"+r.condition,
- "## 2　"+plain(t[1]),...(cards.length?cards:["未选取可用于定量展示的市场证据。本页不作市场趋势判断。"]),
- "全国乘用车零售仅描述市场背景。部分月数据不得当作整月，零售与批发不能混用。燃油 SUV 的车身、价位、地区和竞品改款增量仍须补证。",
- "## 3　"+plain(t[2]),"客户试算 "+plain(a.evidence_id||"A01")+"。"+plain(a.sales_horizon||"上市后三年相对维持现款的累计增量销量")+"。一次性投入 "+money(r.cost)+"，单辆贡献 "+fmt(r.per)+" 元。",
- "三年净贡献（元）＝累计增量销量（辆）×单辆贡献（元/辆）－一次性投入（元）。回本销量＝向上取整（一次性投入÷单辆贡献）＝"+fmt(r.threshold)+" 辆。",
- "| 情景 | 三年累计增量（辆） | 三年净贡献 |\n| --- | ---: | ---: |\n| 基准 | "+fmt(r.baseUnits)+" | "+signedMoney(r.baseNet)+" |\n| 下行 | "+fmt(r.downUnits)+" | "+signedMoney(r.downNet)+" |\n| 本次汇报 | "+fmt(r.units)+" | "+signedMoney(r.net)+" |",
- "## 4　"+plain(t[3]),...r.actions.map(x=>"- **"+x.owner+"**　"+x.check+" "+x.impact),
- "本试算未折现，未计税、残值和其他投资机会的回报。正净贡献只说明在已列假设下覆盖投入。"].join("\n\n")+"\n";
+const plain=x=>String(x??'').replace(/[\r\n]+/g,' ').replace(/[|]/g,'／').replace(/</g,'〈').replace(/>/g,'〉');
+function safeURL(v){try{const u=new URL(v);return ['http:','https:'].includes(u.protocol)?u.href:'';}catch{return '';}}
+export function getOutline(raw,r){
+ const a=raw.assumptions,t=raw.brief_outline,rv=r.review,details=(rv?.items||[]).filter(x=>x.note||x.status==='已核'||x.status==='需补证'||x.stale);
+ const disputed=new Set((r.marketIssues||[]).flatMap(x=>x.ids));const cards=(r.marketAll||r.market).map(c=>'- **'+plain(c.id)+'**　'+(disputed.has(c.id)?'【数值冲突，未入图】':'')+plain(c.metric)+' '+fmt(c.value)+' '+plain(c.unit)+'，'+plain(c.period)+'。来源为《'+plain(c.report)+'》，'+plain(c.verified_locator||c.locator)+'。'+(c.status?' '+plain(c.status)+'。':'')+(c.quote?' 原文摘录：“'+plain(c.quote)+'”。':'')+(safeURL(c.source_url)?' [查看原文]('+safeURL(c.source_url)+')':''));
+ return ['# 燃油 SUV 改款预算委员会汇报提纲','委托 '+plain(raw.case_id)+'　｜　'+plain(raw.question),
+ '## 1　'+plain(t[0]),'**'+r.advice+'。** '+r.decisionSummary,'本次三年累计增量 '+fmt(r.units)+' 辆，预计净贡献 '+signed(r.net)+'。'+r.condition,
+ '## 2　'+plain(t[1]),r.marketFinding,...cards,r.marketLimits,
+ '## 3　'+plain(t[2]),'客户试算 '+plain(a.evidence_id||'A01')+'。'+plain(a.sales_horizon||'上市后三年相对维持现款的累计增量销量')+'。投入 '+money(r.cost)+'，单辆贡献 '+fmt(r.per)+' 元。',
+ '三年净贡献（元）＝累计增量销量（辆）×单辆贡献（元/辆）－一次性投入（元）。回本销量＝向上取整（一次性投入÷单辆贡献）＝'+fmt(r.threshold)+' 辆。',
+ '| 情景 | 三年累计增量（辆） | 三年净贡献 |\n| --- | ---: | ---: |\n| 基准 | '+fmt(r.baseUnits)+' | '+signed(r.baseNet)+' |\n| 下行 | '+fmt(r.downUnits)+' | '+signed(r.downNet)+' |\n| 本次汇报 | '+fmt(r.units)+' | '+signed(r.net)+' |',
+ '委员会追问：除销量外还能改什么？单独调预算，回本上限为 '+money(r.gates.maxBudgetYuan)+'；单独调贡献，'+(r.gates.minPerYuan===null?'零销量下没有有限的单辆贡献可覆盖投入。':'每辆至少 '+fmt(r.gates.minPerYuan)+' 元（向上取到分）。')+' 两种反算均固定其余参数。',
+ '## 4　'+plain(t[3]),...r.actions.map(x=>'- **'+x.owner+'**　'+x.check+' '+x.impact),
+ ...(details.length?['### 本次审阅记录',...details.map(x=>'- '+plain(x.label||x.key)+' ｜ '+plain(x.owner)+' ｜ '+(x.stale?'需重新复核':plain(x.status))+(x.note?' ｜ '+plain(x.note):''))]:['尚无已记录的人工复核意见。交接时请附原文位置和待补事项。']),
+ '未折现，未计税、残值及其他投资机会的回报。正净贡献仅说明按列示假设能够覆盖投入。'].join('\n\n')+'\n';
 }
