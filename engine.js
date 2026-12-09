@@ -60,7 +60,7 @@ export function describeMarket(cards){
  if(agg&&fuel&&agg.period===fuel.period&&fullDate(agg)){const d=fuel.value-agg.value;return agg.period+'，燃油乘用车零售同比增速'+(d===0?'与整体持平':(d<0?'低于':'高于')+'乘用车整体 '+fmt(Math.abs(d))+' 个百分点')+'（'+fuel.id+'、'+agg.id+'）。'+(suv?'同为 SUV 的观测含多种动力，两个分类不能相乘。':'应单独验证目标价位燃油 SUV 的订单与转化。');}
  if(suv&&fuel)return suv.id+' 描述全部动力 SUV，'+fuel.id+' 描述燃油乘用车。两项统计有交叉，无法据此算出燃油 SUV 销量。';
  const full=cards.filter(c=>fullDate(c)).sort((a,b)=>fullDate(a)[0]-fullDate(b)[0]);
- for(const a of full){const b=full.findLast(x=>x.metric===a.metric&&x.unit===a.unit&&(x.object||'')===(a.object||'')&&fullDate(a)[1]===fullDate(x)[1]&&fullDate(x)[0]>fullDate(a)[0]);if(b){const d=+(b.value-a.value).toFixed(6),u=a.unit==='%'?'个百分点':a.unit;return fullDate(b)[0]+' 年 '+fullDate(b)[1]+' 月'+b.metric+'较 '+fullDate(a)[0]+' 年同月'+(d===0?'持平':(d<0?'少 ':'多 ')+fmt(Math.abs(d))+' '+u)+'（'+a.id+'、'+b.id+'）。这是两个整月观测，不能据此预测单车增量。';}}
+ for(const a of full){const b=full.findLast(x=>x.metric===a.metric&&x.unit===a.unit&&(x.object||'')===(a.object||'')&&fullDate(a)[1]===fullDate(x)[1]&&fullDate(x)[0]>fullDate(a)[0]);if(b){const d=+(b.value-a.value).toFixed(6),u=a.unit==='%'?'个百分点':a.unit;return fullDate(b)[0]+' 年 '+fullDate(b)[1]+' 月'+b.metric+'较 '+fullDate(a)[0]+' 年同月'+(d===0?'持平':(d<0?'少 ':'多 ')+fmt(Math.abs(d))+' '+u)+'（'+a.id+'、'+b.id+'）。两次观测不能预测单车增量。';}}
  const c=suv||cards[0];return c.id+' 记录'+c.period+'的'+c.metric+'为 '+fmt(c.value)+' '+c.unit+'。'+(/部分月/.test(c.period)?'仅覆盖所列日期，不得外推整月。':suv?'SUV 统计含多种动力，需补目标价格带与动力交叉数据。':'用作市场背景，仍须核对目标车型的适用范围。');
 }
 export function describeLimits(cards){
@@ -72,7 +72,7 @@ export function describeLimits(cards){
  if(body&&fuel)return 'SUV 是车身分类，燃油是动力分类。两项边际统计不能相乘为燃油 SUV 数据，更不能证明改款比维持现款多卖多少辆。';
  if(body)return '这些 SUV 观测没有同时确认燃油动力与目标价格带。仍须补同价位订单与维持现款对照。';
  if(fuel)return '燃油车数据涵盖多种车身。目标 SUV 的价位、地区、改款相对现款增量仍需核实。';
- return '按所选资料的统计对象和时期引用；未获得目标燃油 SUV 相对维持现款的增量证据。';
+ return '这些资料可说明市场环境。目标燃油 SUV 相对维持现款的增量仍须核实。';
 }
 export function evaluate(raw,selectedCards=raw.market_cards){
  validateCase(raw);const a=raw.assumptions,units=a.active_incremental_units,cost=a.one_time_cost_yuan,per=a.contribution_per_unit_yuan,baseUnits=a.expected_incremental_units,downUnits=a.downside_incremental_units;

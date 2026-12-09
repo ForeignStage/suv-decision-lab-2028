@@ -158,7 +158,7 @@ function getContent(raw,r){
  const state=x=>({pending:'待核实',verified:'已核实',confirmed:'已核实',blocked:'有异议',disputed:'有异议',pass:'已核实',fail:'有异议',done:'已核实'}[x]||clean(x)||'待核实');
  const isConfirmed=x=>/已核|已确认|通过|已验证|verified|confirmed|^pass$|^done$/.test(String(x))&&!/未|不通过/.test(String(x));
  const done=taskItems.filter(v=>!isStale(v)&&isConfirmed(v.status)).length;
- const reviewNote=stale?'假设已变，'+taskItems.filter(isStale).length+' 项立项事项待复核。':taskItems.length?'本版已核实 '+done+' / 4 项立项事项。':'当前未记录立项事项的人工核实结果。';
+ const reviewNote=stale?'假设已变，'+taskItems.filter(isStale).length+' 项立项事项待复核。':taskItems.length?'本次已核实 '+done+' / 4 项立项事项。':'当前未记录立项事项的人工核实结果。';
  const commonNote='客户假设 '+id+'。比较上市后三年、相对维持现款的累计增量销量。未折现，未计税、残值与替代投资回报。';
  const verdict=r.net>0&&done===4&&!stale?'核实记录已齐，比较预算用途后表决':r.net>0?'仅有一次改款机会，先核实销量再拨款':r.net<0?'保留预算，不占用唯一改款机会':'刚好回本，暂不占用唯一改款机会';
  const ask=r.net>0&&done===4&&!stale?'提交预算表决':r.net>0?'授权验证，暂不拨款':r.net<0?'暂缓拨款，争取更低报价':'提交复审，等待正回报';
