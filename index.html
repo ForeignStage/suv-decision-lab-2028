@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#152638">
   <link rel="icon" href="data:,">
   <title>衡研｜产品委员会决策工作台</title>
-  <link rel="stylesheet" href="./site/a9fd9ccbcca07d/style.css">
-  <link rel="stylesheet" href="./site/a9fd9ccbcca07d/reader.css">
-  <link rel="stylesheet" href="./site/a9fd9ccbcca07d/navigation.css">
-  <link rel="stylesheet" href="./site/a9fd9ccbcca07d/volume-bridge-ui.css">
+  <link rel="stylesheet" href="./site/d7aaf5917dd39a/style.css">
+  <link rel="stylesheet" href="./site/d7aaf5917dd39a/reader.css">
+  <link rel="stylesheet" href="./site/d7aaf5917dd39a/navigation.css">
+  <link rel="stylesheet" href="./site/d7aaf5917dd39a/volume-bridge-ui.css">
 </head>
 <body>
   <a class="skip" href="#main">跳至工作台</a>
@@ -25,13 +25,13 @@
     <div class="cover"><div class="cover-copy"><div class="crumb"><span>预算议案</span><i></i><span id="launch-phase">上市前预算评审</span></div>
       <div class="docket"><h1>燃油 SUV 改款预算评审</h1></div>
       <p id="meeting-question">如果只剩一次改款机会，是否应投入预算？销量降到多少，需要重新表决？</p>
-    </div><figure class="vehicle-study"><img src="./site/a9fd9ccbcca07d/assets/suv-study.webp" width="750" height="240" alt=""><figcaption>项目对象示意 · 燃油 SUV</figcaption></figure></div>
+    </div><figure class="vehicle-study"><img src="./site/d7aaf5917dd39a/assets/suv-study.webp" width="750" height="240" alt=""><figcaption>项目对象示意 · 燃油 SUV</figcaption></figure></div>
     <div class="casebar">
       <div class="commission-tools"><button type="button" id="new-brief" class="btn secondary" disabled aria-haspopup="dialog">新建委托</button><button class="textbtn" id="import-json" type="button">导入委托 JSON</button><input type="file" id="case-file" accept=".json,application/json" hidden>
         <details class="example-files" id="example-files"><summary>示例与下载</summary><div class="example-panel">
           <strong>加载整份示例委托</strong><p>会替换当前委托及所选资料。</p>
           <div class="switches" aria-label="重新载入整份示例委托"><button type="button" id="base" aria-pressed="false">加载基准示例</button><button type="button" id="down" aria-pressed="false">加载下行示例</button></div>
-          <strong>下载输入文件</strong><a href="./site/a9fd9ccbcca07d/data/public.json" download>基准委托 JSON</a><a href="./site/a9fd9ccbcca07d/data/public_downside.json" download>下行委托 JSON</a><a href="./site/a9fd9ccbcca07d/data/worked_case.json" download>含新资料的委托 JSON</a>
+          <strong>下载输入文件</strong><a href="./site/d7aaf5917dd39a/data/public.json" download>基准委托 JSON</a><a href="./site/d7aaf5917dd39a/data/public_downside.json" download>下行委托 JSON</a><a href="./site/d7aaf5917dd39a/data/worked_case.json" download>含新资料的委托 JSON</a>
         </div></details></div>
       <span class="caseid" id="case-id" role="status" aria-live="polite">正在读取委托…</span>
     </div>
@@ -152,16 +152,16 @@
         <div class="subhead"><h3>稿件内容与模板</h3><span class="stamp">四页</span></div><ol id="outline-labels"></ol>
         <details class="review-list"><summary>立项前需核实的事项</summary><div id="review-list"></div></details>
         <div class="templatebox"><div><span class="small-label">当前模板</span><strong id="template-name">赛题四页基础模板</strong></div><button type="button" id="choose-template" class="textbtn">替换模板</button><input type="file" id="template-file" accept=".pptx" hidden></div>
-        <p class="template-note"><a href="./site/a9fd9ccbcca07d/assets/template.pptx" download>下载四页模板</a>。修改排版或配色时请保留原有命名占位符。<button type="button" id="reset-template" class="textbtn" hidden>恢复基础模板</button></p>
+        <p class="template-note"><a href="./site/d7aaf5917dd39a/assets/template.pptx" download>下载四页模板</a>。修改排版或配色时请保留原有命名占位符。<button type="button" id="reset-template" class="textbtn" hidden>恢复基础模板</button></p>
         <div id="template-feedback"></div>
         <div class="input-snapshot"><button class="textbtn" type="button" id="json" disabled>保存本次输入 JSON</button><div id="input-file-feedback"></div></div>
         <div class="pack-verify"><button type="button" id="verify-pack" class="textbtn">核对收到的交付包</button><input id="verify-pack-file" type="file" accept=".zip,application/zip" hidden><p class="template-note">选择交付 ZIP，在本机对照文件摘要。</p><p id="verify-pack-status" role="status" aria-live="polite"></p></div>
       </div></div>
     </section>
-    <footer><span>衡研 · 车企改款决策工作台</span><span>文件在当前浏览器内处理</span><a id="offline-link" href="./site/a9fd9ccbcca07d/downloads/offline.zip" download hidden>下载本地运行包（ZIP）</a><span id="offline-tip">本地启动及换样方法见包内 README。</span></footer>
+    <footer><span>衡研 · 车企改款决策工作台</span><span>文件在当前浏览器内处理</span><a id="offline-link" href="./site/d7aaf5917dd39a/downloads/offline.zip" download hidden>下载本地运行包（ZIP）</a><span id="offline-tip">本地启动及换样方法见包内 README。</span></footer>
   </main></div>
   <noscript>请启用 JavaScript 后使用工作台。</noscript>
-  <script src="./site/a9fd9ccbcca07d/vendor/viz/d3-7.9.0.min.js"></script>
-  <script type="module" src="./site/a9fd9ccbcca07d/guidance.js"></script>
-  <script type="module" src="./site/a9fd9ccbcca07d/app.js"></script>
+  <script src="./site/d7aaf5917dd39a/vendor/viz/d3-7.9.0.min.js"></script>
+  <script type="module" src="./site/d7aaf5917dd39a/guidance.js"></script>
+  <script type="module" src="./site/d7aaf5917dd39a/app.js"></script>
 </body></html>
