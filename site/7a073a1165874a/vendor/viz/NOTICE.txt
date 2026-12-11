@@ -1,0 +1,6 @@
+D3 7.9.0
+Official source: https://github.com/d3/d3/tree/v7.9.0
+Linear scales: https://d3js.org/d3-scale/linear
+Registry package: https://registry.npmjs.org/d3/-/d3-7.9.0.tgz
+Verified package integrity: sha512-e1U46jVP+w7Iut8Jt8ri1YsPOvFpg46k+K8TpCb0P+zjCkjkPnV7WzfDJzMHy1LnA+wj5pLT1wjO901gLXeEhA==
+The unmodified UMD distribution is vendored for offline use. See LICENSE-d3.txt for its upstream license.

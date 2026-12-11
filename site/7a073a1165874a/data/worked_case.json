@@ -1,0 +1,52 @@
+{
+  "case_id": "LAB-PRICE-BAND",
+  "question": "若预算为7,540万元，单辆贡献3,200元，三年增量22,500辆是否足以推进？",
+  "market_cards": [
+    {
+      "id": "R01",
+      "report": "同类输入复测材料（合成）",
+      "metric": "全国乘用车零售量",
+      "period": "2025-09，整月",
+      "value": 130.4,
+      "unit": "万辆",
+      "source_url": "",
+      "locator": "复测材料第1行",
+      "quote": "2025年9月全国乘用车零售量为130.4万辆。",
+      "scope": "合成示例，仅检验换数据流程，不表示真实市场水平。",
+      "status": "模拟材料",
+      "fact_type": "observed"
+    },
+    {
+      "id": "R02",
+      "report": "同类输入复测材料（合成）",
+      "metric": "全国乘用车零售量",
+      "period": "2026-09，整月",
+      "value": 124.8,
+      "unit": "万辆",
+      "source_url": "",
+      "locator": "复测材料第2行",
+      "quote": "2026年9月全国乘用车零售量为124.8万辆。",
+      "scope": "合成示例，仅检验换数据流程，不表示真实市场水平。",
+      "status": "模拟材料",
+      "fact_type": "observed"
+    }
+  ],
+  "assumptions": {
+    "evidence_id": "TEST-A",
+    "kind": "客户模拟测算，非市场预测",
+    "launch_year": 2028,
+    "currency": "CNY",
+    "one_time_cost_yuan": 75400000,
+    "contribution_per_unit_yuan": 3200,
+    "sales_horizon": "上市后 3 年，较维持现款的累计增量辆数",
+    "expected_incremental_units": 26000,
+    "downside_incremental_units": 20000,
+    "active_incremental_units": 22500
+  },
+  "brief_outline": [
+    "投资判断与核验门槛",
+    "市场观察与边界",
+    "销量敏感性及回本",
+    "带回复议的证据"
+  ]
+}

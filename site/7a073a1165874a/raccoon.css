@@ -1,0 +1,21 @@
+.raccoon-panel {margin:14px 0;color:var(--ink)}
+.raccoon-panel summary {cursor:pointer;font-weight:700;padding:14px 16px}
+.raccoon-panel[open] summary {border-bottom:1px solid var(--rule)}
+.raccoon-body {padding:0 16px 12px}
+.raccoon-body h3 {margin:0 0 8px;font-size:17px}
+.raccoon-body section {padding:14px 0;border-bottom:1px solid var(--rule)}
+.raccoon-body p {margin:8px 0;line-height:1.55}
+.raccoon-actions {display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:10px 0}
+.raccoon-actions[hidden] {display:none}
+.raccoon-lead,.raccoon-help {color:var(--soft);font-size:14px}
+.raccoon-body label {display:block;font-size:14px;font-weight:650}
+#raccoon-text {display:block;width:100%;min-height:75px;resize:vertical;margin:6px 0;padding:8px;box-sizing:border-box;border:1px solid var(--rule);font:inherit}
+#raccoon-output {overflow-wrap:anywhere}
+#raccoon-output details {margin:9px 0}
+#raccoon-output summary {padding:5px 0;border:0;font-weight:600}
+#raccoon-output li {margin:5px 0}
+#raccoon-status:empty {display:none}
+#raccoon-status[data-error="true"] {color:var(--negative,#973b29)}
+#raccoon-output h4 {margin:12px 0 5px}
+.raccoon-summary {font-size:15px;font-weight:700}
+@media(max-width:560px){.raccoon-body{padding-inline:12px}.raccoon-actions .btn{max-width:100%}}
