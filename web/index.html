@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#152638">
+  <link rel="icon" href="data:,">
+  <title>衡研｜产品委员会决策工作台</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./reader.css">
+  <link rel="stylesheet" href="./raccoon.css">
+  <link rel="stylesheet" href="./navigation.css">
+  <link rel="stylesheet" href="./volume-bridge-ui.css">
+  <link rel="stylesheet" href="./meeting.css">
+  <link rel="stylesheet" href="./briefing.css">
+</head>
+<body>
+  <a class="skip" href="#main">跳至工作台</a>
+  <aside class="apphead" aria-label="工作区目录"><div class="headrow">
+    <a class="brand" href="#main"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><span>衡研</span></a>
+    <div class="rail-brandline">改款决策助手</div>
+    <div class="rail-heading">项目目录</div><nav aria-label="工作台导航">
+      <a href="#decision"><span>01</span>预算决议</a><a href="#assumptions"><span>02</span>情景试算</a><a href="#evidence"><span>03</span>研究取证</a><a href="#review"><span>04</span>审阅交接</a><a href="#deliver"><span>05</span>文件外发</a>
+    </nav><div class="rail-foot"><i aria-hidden="true"></i><span>本机处理<br><small>资料留在浏览器</small></span></div>
+  </div></aside>
+  <div class="shell"><header class="workspace-bar"><div class="workspace-path"><span>产品委员会</span><span class="workspace-divider" aria-hidden="true"> / </span><strong class="workspace-name" id="current-workspace">预算决议</strong></div><div id="recovery-control" role="group" aria-label="本机工作保存设置"></div></header>
+  <main id="main" class="wrap" tabindex="-1">
+    <div class="cover"><div class="cover-copy"><div class="crumb"><span id="launch-phase">上市前预算评审</span></div>
+      <div class="docket"><h1>燃油 SUV 改款预算评审</h1></div>
+      <p id="meeting-question">如果只剩一次改款机会，是否应投入预算？销量降到多少，需要重新表决？</p>
+    </div><figure class="vehicle-study"><img src="./assets/suv-study.webp" width="750" height="240" alt=""><figcaption>项目对象示意 · 燃油 SUV</figcaption></figure></div>
+    <div class="casebar">
+      <div class="commission-tools"><button type="button" id="new-brief" class="btn secondary" disabled aria-haspopup="dialog">新建委托</button><button class="textbtn" id="import-json" type="button">导入委托 JSON</button><input type="file" id="case-file" accept=".json,application/json" hidden>
+        <details class="example-files" id="example-files"><summary>示例与下载</summary><div class="example-panel">
+          <strong>加载整份示例委托</strong><p>会替换当前委托及所选资料。</p>
+          <div class="switches" aria-label="重新载入整份示例委托"><button type="button" id="base" aria-pressed="false">加载基准示例</button><button type="button" id="down" aria-pressed="false">加载下行示例</button></div>
+          <strong>下载输入文件</strong><a href="./data/public.json" download>基准委托 JSON</a><a href="./data/public_downside.json" download>下行委托 JSON</a><a href="./data/worked_case.json" download>含新资料的委托 JSON</a>
+        </div></details></div>
+      <span class="caseid" id="case-id" role="status" aria-live="polite">正在读取委托…</span>
+    </div>
+    <div id="notice" role="status" aria-live="polite"></div>
+    <div id="pending-banner" class="pending-banner" role="status" hidden></div>
+    <section id="decision" class="decision-section" aria-label="本次预算决议">
+      <div class="decision-heading"><div><h2>预算决议</h2></div><div class="decision-actions"><a href="#review" id="summary-release" class="status-chip">审阅草稿</a><button type="button" id="scenario-jump" class="textbtn">详细试算 <span aria-hidden="true">→</span></button></div></div>
+      <article class="summary">
+        <div class="verdict"><div class="summary-top">拨款建议 <span class="unit-id" id="scenario-label">当前情景</span></div><h2 id="advice">正在计算…</h2><p id="decision-summary"></p></div>
+        <div class="metric-row">
+          <div><span>三年净贡献</span><strong id="net">—</strong></div>
+          <div><span>盈亏平衡销量</span><strong id="threshold">—</strong></div>
+          <div><span id="metric-third-label">销量安全余量</span><strong id="metric-third">—</strong></div>
+        </div>
+        <div class="verdict-foot"><p id="margin"></p><p id="target-status"></p><details class="verdict-detail"><summary>查看建议成立条件</summary><p id="condition"></p></details></div>
+      </article>
+      <div class="meeting-strip" id="meeting-strip" hidden>
+        <div class="meeting-title"><strong>三年增量</strong><span id="switch-note" class="sr">仅改三年增量</span></div>
+        <div class="meeting-switch" role="group" aria-label="采用三年累计增量销量" aria-describedby="switch-note">
+          <button type="button" id="adopt-base" aria-pressed="false">基准</button>
+          <button type="button" id="adopt-threshold" aria-pressed="false">回本线</button>
+          <button type="button" id="adopt-down" aria-pressed="false">下行</button>
+        </div>
+        <p id="meeting-delta" role="status"></p>
+        <button class="textbtn" type="button" id="undo-decision" hidden>撤销变更</button>
+      </div>
+      <div class="brief-columns">
+        <div class="brief-assistant">
+          <form id="meeting-ask">
+            <label for="meeting-input">会上追问</label>
+            <div class="brief-input"><input id="meeting-input" maxlength="500" autocomplete="off" placeholder="例如，销量比基准少两成，还值得投吗？"><button id="meeting-run" class="btn primary" type="submit">分析</button></div>
+          </form>
+          <div class="brief-quick" aria-label="常用追问">
+            <button type="button" data-brief="销量比基准少两成">比基准少两成</button>
+            <button type="button" data-brief="报价降 10%">报价降 10%</button>
+            <button type="button" data-brief="最多能下调多少辆才不会亏？">还能少卖几辆？</button>
+          </div>
+          <div id="meeting-response" tabindex="-1" aria-live="polite" hidden></div>
+          <div id="meeting-slot"></div>
+          <div class="brief-economics">
+            <p id="decision-downside"></p>
+            <button type="button" class="textbtn" id="preview-offer" hidden></button>
+            <button type="button" class="textbtn" id="audit-units" aria-haspopup="dialog">核实三年销量底稿 →</button>
+          </div>
+        </div>
+        <div class="brief-sources">
+          <div class="brief-title"><h3>决策依据</h3><a href="#card-list">选择资料</a></div>
+          <p id="market-summary"></p>
+          <p id="market-boundary"></p>
+          <div id="brief-citations" aria-label="已选市场证据"></div>
+          <details class="scope-disclosure"><summary>本次引用范围</summary><p id="decision-sources"></p></details>
+      <details class="market-check" id="market-check" hidden>
+        <summary>78.9 万辆覆盖几天？能推算燃油 SUV 吗？</summary>
+        <div id="market-context"></div>
+      </details>
+      <div class="research-path">
+        <a href="#query">查原文</a>
+        <a href="#raccoon-entry">小浣熊复核</a>
+      </div>
+        </div>
+      </div>
+      <div class="memo-next">
+        <div><strong id="brief-export-label">本次会议稿</strong><a href="#choose-template">更换模板</a>
+        <p>含复议单、四页 PPT、提纲及当前输入。仅供内部审阅。</p><p id="decision-pair-info" class="sr"></p></div>
+        <div class="memo-buttons">
+          <button type="button" id="decision-deck" class="textbtn" disabled>仅 PPTX</button>
+          <button type="button" id="decision-pair" class="btn secondary" disabled aria-describedby="decision-pair-info">基准与下行 ZIP</button>
+          <button type="button" id="decision-current" class="btn primary" disabled>下载本次审阅包</button>
+        </div>
+      </div><div id="decision-file-feedback"></div>
+    </section>
+    <section class="chapter" id="assumptions"><div class="section-title"><span class="sect-no">02</span><div><h2>情景试算</h2><p>调整假设并比较结果。</p></div></div>
+      <div class="analysis-layout"><section class="surface curve-panel">
+        <div class="subhead"><h2>销量与决策门槛</h2></div>
+        <p class="chart-meta">上市后三年累计增量销量与净贡献 · <span id="finance-source">委托试算</span></p>
+        <div id="finance-chart" class="finance-chart"></div>
+        <div id="finance-legend" class="chart-legend"></div>
+        <div class="chart-tools"><span>点击图中位置试算，或<a href="#units">输入精确辆数</a>。</span><button type="button" id="try-threshold" class="textbtn">试算回本销量</button></div>
+      </section>
+      <section class="controls surface">
+        <div class="subhead"><h2>直接修改当前假设</h2><span class="stamp">客户试算</span></div>
+        <p class="explain">修改数字后立即重算。</p>
+        <div class="inputs">
+          <label for="units">三年累计增量销量</label><div class="numwrap"><input id="units" type="number" inputmode="numeric" step="1" min="0"><span>辆</span></div>
+          <label for="cost">一次性改款投入</label><div class="numwrap"><input id="cost" type="number" inputmode="decimal" step="any" min="0"><span>元</span></div>
+          <label for="per">单辆增量贡献</label><div class="numwrap"><input id="per" type="number" inputmode="decimal" step="any" min="0"><span>元/辆</span></div>
+          <label for="target">最低三年净贡献</label><div class="numwrap"><input id="target" type="number" min="0" step="0.01" inputmode="decimal"><span>元</span></div>
+        </div>
+        <p id="input-error" role="alert" class="field-error"></p>
+        <div class="target-readout">按当前净贡献门槛，需要累计多卖 <strong id="target-units">—</strong>。</div><div class="horizon" id="horizon"></div>
+        <button type="button" id="open-volume-bridge" class="textbtn vb-entry" aria-haspopup="dialog" aria-controls="volume-bridge-dialog" disabled>用三年销量底稿核实增量 <span aria-hidden="true">→</span></button>
+        <p id="volume-bridge-state" class="vb-state" aria-live="polite"></p>
+      </section>
+      </div>
+      <div class="meeting-input surface"><div><h3>用一句话试算</h3><p>先预览结果，点“采用本次条件”后才会更新委托。</p></div>
+      <form id="scenario-form"><label class="sr" for="scenario-input">提出会议情景</label><input id="scenario-input" placeholder="例如：三年增量销量降到 2.4 万辆" maxlength="1000"><button type="submit" class="btn primary" id="scenario-parse">预览试算</button></form>
+      <div id="scenario-home-slot"><div id="scenario-preview" hidden tabindex="-1"></div></div></div>
+      <div class="meeting-record"><strong>本次变化</strong><p id="change-summary" aria-live="polite"></p></div>
+      <section class="comparison surface">
+      <div class="subhead"><h2>基准、下行与当前试算</h2><button class="textbtn" type="button" id="formula-btn" aria-expanded="false" aria-controls="formula-detail">查看公式</button></div>
+      <div class="table-wrap"><table><caption class="sr">三年累计增量销量与净贡献</caption><thead><tr><th scope="col">情景</th><th scope="col">累计增量销量（辆）</th><th scope="col">三年净贡献（万元）</th></tr></thead><tbody id="scenario-rows"></tbody></table></div>
+      <p id="formula-detail" hidden class="footnote">三年净贡献 = 累计增量销量 × 单辆增量贡献 − 一次性投入。盈亏平衡销量 = 一次性投入 ÷ 单辆增量贡献，向上取整到整辆。以上试算未计资金时间价值。</p>
+    </section>
+      <div id="gate-row" class="gate-row"></div>
+      <div class="nav-workflow"><a href="#decision">← 查看本次预算决议</a><a href="#evidence">核对市场证据 →</a></div>
+    </section>
+    <section id="evidence" class="chapter">
+      <div class="section-title"><span class="sect-no">03</span><div><h2>研究问题与市场证据</h2><p>选择要引用的资料，按原文核对数字。</p></div></div>
+      <div class="ev-entries" aria-label="研究取证入口" aria-busy="true">
+        <article class="surface ev-entry">
+          <div class="ev-entry-heading"><span class="ev-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M3 4.5h18v12H9l-5 4v-4H3zM7 9h10M7 12.5h6"/></svg></span><h3>向资料提问</h3></div>
+          <div class="ev-entry-copy"><span class="ev-kicker">本次研究问题</span><p id="query-preview">查找原文或试算依据。</p></div>
+          <button class="ev-entry-action" type="button" id="open-query" disabled aria-haspopup="dialog" aria-controls="evidence-reader">开始提问 <span aria-hidden="true">→</span></button>
+        </article>
+        <article class="surface ev-entry">
+          <div class="ev-entry-heading"><span class="ev-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M3 7h7l2-3h7v3m-16 0h18v13H3zM7 12h10M7 15h7"/></svg></span><h3>指定资料范围</h3></div>
+          <div class="ev-entry-copy"><span class="ev-kicker">本次引用范围</span><p id="scope-count-preview">正在读取证据卡。</p><small id="scope-alert" hidden></small></div>
+          <button class="ev-entry-action" type="button" id="open-scope" disabled aria-haspopup="dialog" aria-controls="evidence-reader">管理资料 <span aria-hidden="true">→</span></button>
+        </article>
+      </div>
+      <details id="raccoon-panel" class="surface raccoon-panel">
+        <summary>小浣熊协同复核</summary>
+        <div class="raccoon-body">
+          <p class="raccoon-lead" id="raccoon-entry">让办公小浣熊独立复算三年贡献，并逐条核对本次市场引用。</p>
+          <section aria-labelledby="raccoon-send-title">
+            <h3 id="raccoon-send-title">准备分析任务</h3>
+            <p id="raccoon-scope">载入委托后可生成任务。</p>
+            <div class="raccoon-actions">
+              <button type="button" class="btn secondary" id="raccoon-task" disabled>下载任务 JSON</button>
+              <button type="button" class="btn secondary" id="raccoon-prompt" disabled>下载提问词 TXT</button>
+              <a id="raccoon-open" class="textbtn" href="https://office.xiaohuanxiong.com/" target="_blank" rel="noopener noreferrer">打开办公小浣熊</a>
+            </div>
+            <p class="raccoon-help">在小浣熊「数据分析」中上传任务 JSON，发送提问词。任务仅在你上传时交给小浣熊。</p>
+          </section>
+          <section aria-labelledby="raccoon-return-title">
+            <h3 id="raccoon-return-title">核对分析结果</h3>
+            <label for="raccoon-text">粘贴小浣熊返回的 JSON</label>
+            <textarea id="raccoon-text" rows="4" spellcheck="false" placeholder="支持 JSON 或单个 JSON 代码块" disabled></textarea>
+            <div class="raccoon-actions">
+              <button type="button" class="btn primary" id="raccoon-check" disabled>核对回传</button>
+              <button type="button" class="btn secondary" id="raccoon-pick" disabled>导入回传 JSON</button>
+              <input id="raccoon-file" type="file" accept=".json,.txt,.md,application/json,text/plain" hidden>
+            </div>
+          </section>
+          <p id="raccoon-status" role="status" aria-live="polite"></p>
+          <div id="raccoon-output"></div>
+          <div id="raccoon-downloads" class="raccoon-actions" hidden>
+            <button type="button" id="raccoon-original" class="btn secondary" disabled>下载原始回传</button>
+            <button type="button" id="raccoon-record" class="btn secondary" disabled>下载核对记录</button>
+          </div>
+        </div>
+      </details>
+      <div id="market-chart" class="market-chart surface"></div>
+      <dialog id="evidence-reader" class="ev-dialog" aria-labelledby="reader-title" aria-describedby="reader-description" aria-modal="true">
+        <header class="ev-head">
+          <div class="ev-head-top"><p class="ev-crumb">研究取证 <span aria-hidden="true">/</span> <span id="reader-path">证据阅读</span></p><button id="reader-close" type="button" aria-label="关闭阅读层" title="关闭阅读层（Esc）"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg><span>关闭</span></button></div>
+          <h2 id="reader-title" tabindex="-1">向资料提问</h2><p id="reader-description" class="ev-description"></p>
+          <div class="ev-view-nav" role="group" aria-label="切换阅读内容"><button type="button" data-reader-switch="query">向资料提问</button><button type="button" data-reader-switch="scope">指定资料范围</button></div>
+        </header>
+        <div class="ev-scroll" id="reader-scroll" role="region" aria-label="阅读内容" tabindex="0">
+          <div id="reader-query" data-reader-panel="query" hidden>
+            <form id="ask" class="ev-ask"><label for="query">检索已选资料</label><div><input type="search" id="query" placeholder="例如：M03 的 78.9 万辆覆盖哪几天？" autocomplete="off" maxlength="1000"><button type="submit" class="btn primary">检索</button></div></form>
+            <div class="quick ev-quick" aria-label="示例问题"><button type="button" id="source-example" hidden data-query="M03 的 78.9 万辆覆盖哪几天？">M03 覆盖区间</button><button type="button" data-query="销量不改，最多可投多少钱？">预算上限</button><button type="button" data-query="单车贡献降到多少要改判？">单车贡献下限</button><button type="button" data-query="目前证据能否证明这款燃油 SUV 能卖多少？">车型销量证据</button><button type="button" data-query="销量降到多少辆会改变建议？">销量回本线</button></div>
+            <div class="quick ev-quick"><button type="button" id="period-example" hidden data-query="M03 和 M04 能相加吗？">月内与整月能相加吗？</button><button type="button" data-query="最多能下调多少辆才不会亏？">销量最多能下调多少？</button></div>
+            <div id="search-results" class="search-results ev-results" aria-live="polite" tabindex="-1">输入问题查找出处。</div>
+            <section class="ev-assignment"><label for="question" class="ev-label">本次研究问题</label><p>若问题涉及新假设，确认后才生效。</p><textarea id="question" rows="3" maxlength="2000"></textarea>
+              <button id="use-question" class="btn secondary" type="button">按研究问题检索</button><div id="question-confirmation" class="question-confirmation" hidden></div></section>
+            <div id="scenario-study-slot"></div>
+          </div>
+          <div id="reader-library" data-reader-panel="scope" hidden>
+            <div class="ev-library-bar"><div><h3>可用资料</h3><p id="selected-count" class="selected-count"></p></div><button type="button" id="add-source" class="btn secondary">导入 TXT / PDF</button><input id="source-file" type="file" accept=".txt,.pdf,text/plain,application/pdf" hidden multiple></div>
+            <div id="source-status" class="ev-status" role="status"></div><div id="local-pdfs" hidden><p class="ev-label">本机 PDF 原页</p><ul id="pdf-list"></ul></div>
+            <div id="market-issues" class="market-issues" role="status" hidden></div><div id="other-observations" class="scope-note" hidden></div>
+            <label class="ev-filter">显示资料 <select id="reader-scope-filter"><option value="all">全部可用资料</option><option value="selected">仅看已选资料</option><option value="new" disabled>最近导入的资料</option></select></label>
+            <div id="card-list"></div><p id="reader-filter-empty" class="ev-description" hidden>尚未选用证据。切换到“全部可用资料”即可添加引用。</p><div class="scope-note"><strong>本次证据的适用范围</strong><p id="market-limits">选取资料后显示统计范围。</p></div>
+          </div>
+          <div id="reader-record" data-reader-panel="source" hidden><div id="reader-source-content"></div></div>
+        </div>
+        <footer class="ev-foot"><p id="reader-footnote"></p><button id="reader-back" type="button" class="btn secondary" hidden>返回资料列表</button><button id="reader-done" type="button" class="btn primary">返回工作台</button></footer>
+      </dialog>
+    </section>
+    <section id="review" class="chapter">
+      <div class="section-title"><span class="sect-no">04</span><div><h2>审阅与项目交接</h2><p>保存核验依据，将待办交给下一位负责人。</p></div></div>
+      <div id="review-handoff"></div>
+      <div class="nav-workflow"><a href="#evidence">← 回看引用来源</a><a href="#deliver">检查外发文件 →</a></div>
+    </section>
+    <section id="deliver" class="chapter">
+      <div class="section-title"><span class="sect-no">05</span><div><h2>文件外发</h2><p>会前可下载审阅稿。完成核验后可正式交付。</p></div></div>
+      <div class="deliver-layout"><div class="surface outputs">
+        <section class="draft-files"><h3>委员会会议稿</h3><p>四页 PPT 的文字和图表均可编辑。</p>
+          <div class="downloads"><button class="btn primary" type="button" id="deck" disabled>下载审阅稿 PPTX</button><button class="btn secondary" type="button" id="md" disabled>下载审阅提纲</button></div>
+          <div class="pair-files"><button type="button" id="current-pack" class="btn primary" disabled>下载本次审阅包</button><p>只打包当前口径的复议单、PPTX、提纲、选定输入与清单。分享前请确认资料权限。</p></div>
+          <div class="pair-files"><button type="button" id="pair" class="btn secondary" disabled>下载双情景 ZIP</button><p id="pair-info">基准与下行各存一套输入、四页 PPTX 和提纲。</p></div>
+          <div id="draft-file-feedback"><p class="explain" id="export-status" role="status" aria-live="polite"></p></div>
+        </section>
+        <section class="formal-files"><div class="subhead"><h3>正式交付</h3><span id="release-state" class="stamp">等待读取委托</span></div>
+          <div class="release-check"><p id="release-summary"></p><details id="release-issues"><summary>查看核查事项</summary><ul id="release-list" aria-label="当前委托的外发待办" tabindex="0"></ul></details><p class="release-id" id="release-id"></p></div>
+          <div id="formal-ready-actions" hidden><div class="downloads"><button class="btn secondary" id="final-pack" type="button" disabled>下载正式交付包</button><button class="textbtn" id="final-deck" type="button" disabled>单独下载正式 PPTX</button><button class="textbtn" id="final-md" type="button" disabled>正式提纲</button></div><p class="template-note">ZIP 含 PPTX、提纲和文件校验清单。</p></div>
+          <p id="formal-held-note" class="template-note">核查完成后，这里将提供正式交付包。</p><div id="formal-file-feedback"></div>
+        </section>
+      </div><div class="surface handoff">
+        <div class="subhead"><h3>稿件内容与模板</h3><span class="stamp">四页</span></div><ol id="outline-labels"></ol>
+        <details class="review-list"><summary>立项前需核实的事项</summary><div id="review-list"></div></details>
+        <div class="templatebox"><div><span class="small-label">当前模板</span><strong id="template-name">赛题四页基础模板</strong></div><button type="button" id="choose-template" class="textbtn">替换模板</button><input type="file" id="template-file" accept=".pptx" hidden></div>
+        <p class="template-note"><a href="./assets/template.pptx" download>下载四页模板</a>。修改排版或配色时请保留原有命名占位符。<button type="button" id="reset-template" class="textbtn" hidden>恢复基础模板</button></p>
+        <div id="template-feedback"></div>
+        <div class="input-snapshot"><button class="textbtn" type="button" id="json" disabled>保存本次输入 JSON</button><div id="input-file-feedback"></div></div>
+        <div class="pack-verify"><button type="button" id="verify-pack" class="textbtn">核对收到的交付包</button><input id="verify-pack-file" type="file" accept=".zip,application/zip" hidden><p class="template-note">选择交付 ZIP，在本机对照文件摘要。</p><p id="verify-pack-status" role="status" aria-live="polite"></p></div>
+      </div></div>
+    </section>
+    <footer><span>衡研 · 车企改款决策工作台</span><span>文件在当前浏览器内处理</span><a id="offline-link" href="./downloads/offline.zip" download hidden>下载本地运行包（ZIP）</a><span id="offline-tip">本地启动及换样方法见包内 README。</span></footer>
+  </main></div>
+  <noscript>请启用 JavaScript 后使用工作台。</noscript>
+  <script src="./vendor/viz/d3-7.9.0.min.js"></script>
+  <script type="module" src="./guidance.js"></script>
+  <script type="module" src="./app.js"></script>
+</body></html>

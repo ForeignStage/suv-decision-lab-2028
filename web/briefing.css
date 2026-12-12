@@ -1,0 +1,99 @@
+/* Committee view. All workflows share the same state and inputs. */
+html[data-view=decision] .wrap{max-width:1220px}
+html[data-view=decision] .cover{padding:15px 0 13px}
+html[data-view=decision] .docket h1{font-size:clamp(26px,2.25vw,35px);margin:4px 0 6px}
+html[data-view=decision] .cover .crumb{font-size:13px;font-weight:600;color:#895627}
+html[data-view=decision] .vehicle-study{max-width:235px}
+html[data-view=decision] .vehicle-study figcaption{font-size:11px}
+html[data-view=decision] #meeting-question{font-size:14px;max-width:68em}
+html[data-view=decision] .casebar{margin-bottom:12px;padding:6px 0}
+#decision .decision-heading{margin:0 0 6px}
+#decision .decision-heading h2{font-size:19px;letter-spacing:.015em}
+#decision .decision-actions{display:flex;align-items:center;gap:15px}
+#summary-release{text-decoration:none;font-size:13px}
+#decision .summary{border-top-color:#224967;background:#fff;border-radius:5px 5px 0 0}
+#decision .verdict{padding:14px 20px}
+#decision .verdict h2{font-size:clamp(25px,2.1vw,33px);line-height:1.35;margin:5px 0}
+#decision .verdict p{font-size:14px}
+#decision .metric-row strong{font-size:clamp(23px,2.2vw,36px)}
+#decision .verdict-foot{padding:6px 20px;background:#f7f8f8}
+#decision .verdict-foot p{font-size:13px}
+#decision .meeting-strip{padding:10px 20px;gap:10px 16px;background:#fff;border:1px solid #c6cfd3;border-top:0;border-radius:0 0 5px 5px}
+#decision .meeting-switch button{border-color:#b8c7d0;min-height:34px}
+#decision .meeting-switch button[aria-pressed=true]{border-color:#214e70}
+#meeting-delta{color:#42586b;font-size:13px}
+#undo-decision{margin-left:auto;text-decoration:underline;text-underline-offset:3px}
+.brief-columns{display:grid;grid-template-columns:minmax(0,1.16fr) minmax(0,1fr);padding:19px 0 16px;gap:24px}
+.brief-columns h3,.brief-assistant label{font-size:17px;font-weight:650;line-height:1.4}
+.brief-input{display:flex;align-items:stretch;gap:6px;margin:10px 0 8px}
+#meeting-input{min-width:0;flex:1 1 0;width:auto;font-size:15px;padding:10px 11px;border:1px solid #90a4b5;border-radius:4px;background:#fff;line-height:1.5}
+#meeting-input::placeholder{color:#566c7b}
+#meeting-input:focus{outline:2px solid #47768e;outline-offset:0}
+#meeting-run{padding-inline:23px;font-size:15px}
+.brief-quick,.brief-title,#brief-citations,.brief-economics,.brief-sources .research-path{display:flex;flex-wrap:wrap;align-items:center;gap:6px 9px}
+.brief-quick button{padding:4px 9px;border:1px solid #c6d0d6;background:#fafbfc;border-radius:4px;font-size:13px;line-height:1.5;color:#264b64}
+.brief-quick button:hover,#brief-citations a:hover{background:#e3edf1;border-color:#6b8498}
+.brief-economics{gap:3px 18px;margin-top:13px}
+#decision-downside{font-size:14px;color:#2c4558;line-height:1.65;flex-basis:100%}
+.brief-economics .textbtn{font-size:14px;font-weight:600}
+#meeting-response{margin:12px 0 5px;padding:12px 14px;background:#e8efef;border-left:3px solid #3a7768;color:#163e38}
+#meeting-response p{font-weight:550;font-size:15px}
+#meeting-response small{font-size:13px;color:#415d59}
+#meeting-slot #scenario-preview{margin:12px 0;padding:14px;font-size:14px}
+#meeting-slot #scenario-preview p{line-height:1.6}
+#meeting-slot .preview-actions{gap:8px}
+.brief-sources{min-width:0;border-left:1px solid var(--line);padding-left:24px;font-size:14px;line-height:1.6}
+.brief-title{justify-content:space-between;margin:0 0 9px}
+.brief-title a,.memo-next a,.brief-sources .research-path a{font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:4px}
+#market-summary,#market-boundary{overflow-wrap:anywhere}
+#market-boundary{margin:3px 0 9px;color:#456071}
+#brief-citations{margin:4px 0 9px;gap:6px}
+#brief-citations a{font-size:13px;line-height:1.6;text-decoration:none;color:#1f475e;border:1px solid #ccd7dc;border-radius:4px;padding:3px 7px;background:#f9fbfb;overflow-wrap:anywhere}
+.brief-sources .scope-disclosure{margin:0 10px 4px 0}
+.brief-sources .market-check{padding:4px 0;border:0}
+.brief-sources .market-check summary{font-size:14px}
+.brief-sources #market-context>div{grid-template-columns:1fr 1fr;gap:5px 12px}
+.brief-sources #market-context>div p{grid-column:1/-1}
+.brief-sources #market-context strong{font-size:18px}
+.brief-sources .research-path{padding-top:5px;gap:6px 20px}
+#decision .memo-next{margin-top:0;padding:13px 18px;border:1px solid #cfdbdf;border-left:3px solid #41657a;background:#eaf0f2;border-radius:3px}
+#decision .memo-next a{margin-left:15px}
+#decision .memo-buttons{gap:10px 15px}
+#decision .memo-buttons .btn{padding:9px 13px;font-size:14px}
+#brief-export-label{font-size:16px}
+#decision-file-feedback:not(:empty){margin-top:7px}
+#decision #advice:focus{outline:none}
+html[data-view=decision] footer{margin-top:16px}
+@media(max-width:1120px){#decision .meeting-strip{padding:10px 14px;gap:8px 10px}.brief-columns{gap:17px}.brief-sources{padding-left:17px}.brief-quick{gap:5px}.brief-quick button{font-size:13px;padding-inline:6px}}
+@media(max-width:930px){#decision .memo-next{flex-wrap:wrap}.brief-columns{grid-template-columns:1fr 1fr}#decision .metric-row strong{font-size:23px}}
+@media(max-width:740px){
+  .brief-columns{grid-template-columns:minmax(0,1fr);gap:14px;padding:14px 0}
+  .brief-sources{border-left:none;padding:13px 0 0;border-top:1px solid var(--line)}
+  #decision .metric-row strong{font-size:21px}
+  #decision .verdict{padding:10px 12px}
+  #decision .verdict-foot{padding:5px 12px}
+  #decision .verdict-foot p{font-size:12px}
+  #decision .meeting-strip{padding:8px 11px;gap:5px}
+  #decision .meeting-title{display:none}
+  #decision .meeting-switch button{font-size:13px;padding:6px 3px}
+  #decision .meeting-switch{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  #decision .memo-next{padding:10px}
+  #decision .memo-buttons{gap:7px 10px}
+  #decision .memo-buttons .btn{font-size:13px;padding:7px 9px}
+  #decision .decision-actions{gap:7px}
+  #decision .decision-heading h2{font-size:17px}
+  #summary-release{font-size:12px}
+  #meeting-input{font-size:14px;padding:8px}
+  #meeting-run{padding-inline:15px}
+  html[data-view=decision] #meeting-question{font-size:13px}
+  html[data-view=decision] .docket h1{font-size:25px}
+  html[data-view=decision] .cover{padding:10px 0}
+}
+@media(max-width:380px){
+ #decision .metric-row strong{font-size:19px}
+ #decision .decision-heading{flex-wrap:wrap}
+ #decision .decision-actions{margin-left:0}
+ #decision .meeting-switch button{font-size:12px}
+ #meeting-delta{font-size:12px}
+ .brief-quick button{font-size:12px}
+}

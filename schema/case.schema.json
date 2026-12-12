@@ -118,6 +118,11 @@
         },
         "sales_basis": {
           "const": "incremental_vs_carryover"
+        },
+        "min_net_yuan": {
+          "type": "number",
+          "minimum": 0,
+          "description": "客户要求的最低三年净贡献，元。省略或零使用简化回本决策；净贡献为零仍应复审。"
         }
       },
       "required": [
@@ -136,6 +141,82 @@
       "items": {
         "type": "string",
         "pattern": "\\S"
+      }
+    },
+    "volume_bridge": {
+      "type": "object",
+      "description": "可选。已采用的三年净增量对照底稿。合计必须等于当前情景销量。",
+      "required": [
+        "format",
+        "version",
+        "groups_disjoint",
+        "diversion_net",
+        "rows"
+      ],
+      "properties": {
+        "format": {
+          "const": "hengyan.volume-bridge"
+        },
+        "version": {
+          "const": 1
+        },
+        "groups_disjoint": {
+          "type": "boolean"
+        },
+        "diversion_net": {
+          "type": "boolean"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "year",
+              "group",
+              "refresh_units",
+              "carryover_units",
+              "diversion_units",
+              "basis",
+              "source"
+            ],
+            "properties": {
+              "year": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 3
+              },
+              "group": {
+                "type": "string"
+              },
+              "refresh_units": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "carryover_units": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "diversion_units": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "basis": {
+                "enum": [
+                  "forecast",
+                  "observed",
+                  "simulation",
+                  "mixed"
+                ]
+              },
+              "source": {
+                "type": "string"
+              }
+            }
+          }
+        }
       }
     }
   }

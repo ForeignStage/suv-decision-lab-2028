@@ -1,0 +1,34 @@
+.raccoon-panel {margin:14px 0;color:var(--ink)}
+.raccoon-panel summary {cursor:pointer;font-weight:700;padding:14px 16px}
+.raccoon-panel[open] summary {border-bottom:1px solid var(--rule)}
+.raccoon-body {padding:0 16px 12px}
+.raccoon-body h3 {margin:0 0 8px;font-size:17px}
+.raccoon-body section {padding:14px 0;border-bottom:1px solid var(--rule)}
+.raccoon-body p {margin:8px 0;line-height:1.55}
+.raccoon-actions {display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:10px 0}
+.raccoon-actions[hidden] {display:none}
+.raccoon-lead,.raccoon-help {color:var(--soft);font-size:14px}
+.raccoon-body label {display:block;font-size:14px;font-weight:650}
+#raccoon-text {display:block;width:100%;min-height:75px;resize:vertical;margin:6px 0;padding:8px;box-sizing:border-box;border:1px solid var(--rule);font:inherit}
+#raccoon-panel {overflow-wrap:anywhere}
+.raccoon-body details {margin:9px 0}
+.raccoon-panel .raccoon-body summary {padding:5px 0;border:0;font-weight:600;font-size:14px;color:var(--blue)}
+.raccoon-body ul {padding-left:1.3em;margin:4px 0}
+.raccoon-body li {margin:5px 0;font-size:14px}
+.raccoon-body [role=status]:empty {display:none}
+.raccoon-body [data-error="true"] {color:var(--negative)}
+.raccoon-body h4 {margin:12px 0 5px}
+.raccoon-summary {font-size:15px;font-weight:700}
+.raccoon-body .raccoon-demo {background:#f3f6f7;border:0;border-left:3px solid var(--blue);padding:14px 16px}
+.raccoon-demo .raccoon-actions {margin-bottom:0}
+.raccoon-demo h3,.raccoon-demo p {margin:0}
+.raccoon-demo .raccoon-help {margin-top:4px}
+#raccoon-demo-status {margin:14px 0 6px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;font-weight:600}
+#raccoon-demo-status[data-error="false"] {color:var(--positive)}
+#raccoon-demo-output>p {font-size:13px;color:var(--soft)}
+.raccoon-facts {display:flex;flex-wrap:wrap;gap:8px 25px;background:var(--white);margin:10px 0;padding:10px 12px}
+.raccoon-facts dt {font-size:13px;color:var(--soft)}
+.raccoon-facts dd {margin:2px 0 0;font-size:15px;font-weight:650;line-height:1.4;font-variant-numeric:tabular-nums}
+.raccoon-demo button.textbtn {white-space:normal}
+@media(max-width:560px){.raccoon-body{padding-inline:12px}.raccoon-actions .btn{max-width:100%}}
+@media(max-width:560px){.raccoon-body .raccoon-demo{padding:11px}.raccoon-demo .btn{padding:7px 9px;white-space:normal}}

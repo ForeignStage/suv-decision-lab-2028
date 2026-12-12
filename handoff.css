@@ -20,3 +20,12 @@
 .ho-log li{padding:.4rem 0}.ho-log li p,.ho-target{overflow-wrap:anywhere}.ho-local p.ho-hint{padding:.5rem 0}
 .ho-root :is(button,input,select,textarea,summary):focus-visible{outline:2px solid #276d63;outline-offset:2px}
 @media(max-width:700px){.ho-columns{grid-template-columns:1fr}.ho-route{border-inline-start:none;border-block-start:1px solid var(--ho-line);padding-inline-start:0;padding-block-start:.8rem}.ho-fields{grid-template-columns:1fr 1fr}}
+.ho-root{padding:16px 18px;border:1px solid var(--line);background:white;border-radius:4px}.ho-root>h2{font-size:16px;color:var(--ink)}.ho-root .ho-intro{font-size:13px;margin:3px 0 12px}.ho-root .ho-main{background:var(--navy)!important;border-color:var(--navy)!important}.ho-root .ho-button{border-radius:3px;color:var(--blue)}.ho-root .ho-button.ho-main{color:white}.ho-root .ho-steps li[aria-current]{color:var(--blue)}.ho-root .ho-field input,.ho-root .ho-field textarea,.ho-root .ho-field select{border-color:#adbbc6;border-radius:3px}.ho-root .ho-message{color:#2b4e68;background:#edf2f5;border-color:#607e95}.ho-root .ho-error{color:#863e24;background:#faf0e6;border-color:#b68243}.ho-root .ho-warning{color:#775327;background:#faf2e6}.ho-root .ho-steps{background:#f4f5f5;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:3px 7px}
+.review-issue-go{margin-inline-start:.35rem;text-underline-offset:.2em}
+.ho-formbody [hidden],.ho-route [hidden]{display:none!important}
+
+#release-list{max-block-size:min(42dvh,24rem);overflow-y:auto;overscroll-behavior:contain;overflow-wrap:anywhere;padding-inline-end:.45rem;scrollbar-gutter:stable}
+#release-list:focus-visible{outline:2px solid #40617c;outline-offset:2px}
+.ho-root,.ho-root :is(button,input,textarea,select){font-family:var(--ui-font)}
+.ho-root .ho-field{font-size:13px}.ho-root .ho-counts span,.ho-root .ho-hint,.ho-root .ho-target{font-variant-numeric:lining-nums tabular-nums}
+.ho-root .ho-field :is(input,textarea,select){font-size:14px}

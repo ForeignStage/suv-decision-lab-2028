@@ -2,7 +2,7 @@
 "use strict";
 export const validate = validate10;
 export default validate10;
-const schema11 = {"$schema":"http://json-schema.org/draft-07/schema#","title":"车企改款委员会业务输入","type":"object","required":["case_id","question","market_cards","assumptions","brief_outline"],"properties":{"case_id":{"type":"string","pattern":"\\S"},"question":{"type":"string","pattern":"\\S"},"market_cards":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string","pattern":"\\S"},"report":{"type":"string","pattern":"\\S"},"metric":{"type":"string","pattern":"\\S"},"period":{"type":"string","pattern":"\\S"},"unit":{"type":"string","pattern":"\\S"},"locator":{"type":"string","pattern":"\\S"},"value":{"type":["number","null"]},"source_url":{"type":"string"}},"required":["id","report","metric","period","unit","value","locator"]}},"assumptions":{"type":"object","properties":{"currency":{"const":"CNY"},"evidence_id":{"type":"string","pattern":"\\S"},"sales_horizon":{"type":"string","pattern":"\\S","description":"省略时采用上市后三年、较维持现款的累计增量销量；明确提供的期间或销量口径不得冲突。"},"kind":{"type":"string","pattern":"\\S"},"launch_year":{"type":"integer"},"one_time_cost_yuan":{"type":"number","minimum":0},"contribution_per_unit_yuan":{"type":"number","exclusiveMinimum":0},"active_incremental_units":{"type":"integer","minimum":0,"maximum":9007199254740991},"expected_incremental_units":{"type":"integer","minimum":0,"maximum":9007199254740991},"downside_incremental_units":{"type":"integer","minimum":0,"maximum":9007199254740991},"sales_horizon_years":{"const":3},"sales_basis":{"const":"incremental_vs_carryover"}},"required":["currency","one_time_cost_yuan","contribution_per_unit_yuan","active_incremental_units","expected_incremental_units","downside_incremental_units"]},"brief_outline":{"type":"array","minItems":4,"maxItems":4,"items":{"type":"string","pattern":"\\S"}}}};
+const schema11 = {"$schema":"http://json-schema.org/draft-07/schema#","title":"车企改款委员会业务输入","type":"object","required":["case_id","question","market_cards","assumptions","brief_outline"],"properties":{"case_id":{"type":"string","pattern":"\\S"},"question":{"type":"string","pattern":"\\S"},"market_cards":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string","pattern":"\\S"},"report":{"type":"string","pattern":"\\S"},"metric":{"type":"string","pattern":"\\S"},"period":{"type":"string","pattern":"\\S"},"unit":{"type":"string","pattern":"\\S"},"locator":{"type":"string","pattern":"\\S"},"value":{"type":["number","null"]},"source_url":{"type":"string"}},"required":["id","report","metric","period","unit","value","locator"]}},"assumptions":{"type":"object","properties":{"currency":{"const":"CNY"},"evidence_id":{"type":"string","pattern":"\\S"},"sales_horizon":{"type":"string","pattern":"\\S","description":"省略时采用上市后三年、较维持现款的累计增量销量；明确提供的期间或销量口径不得冲突。"},"kind":{"type":"string","pattern":"\\S"},"launch_year":{"type":"integer"},"one_time_cost_yuan":{"type":"number","minimum":0},"contribution_per_unit_yuan":{"type":"number","exclusiveMinimum":0},"active_incremental_units":{"type":"integer","minimum":0,"maximum":9007199254740991},"expected_incremental_units":{"type":"integer","minimum":0,"maximum":9007199254740991},"downside_incremental_units":{"type":"integer","minimum":0,"maximum":9007199254740991},"sales_horizon_years":{"const":3},"sales_basis":{"const":"incremental_vs_carryover"},"min_net_yuan":{"type":"number","minimum":0,"description":"客户要求的最低三年净贡献，元。省略或零使用简化回本决策；净贡献为零仍应复审。"}},"required":["currency","one_time_cost_yuan","contribution_per_unit_yuan","active_incremental_units","expected_incremental_units","downside_incremental_units"]},"brief_outline":{"type":"array","minItems":4,"maxItems":4,"items":{"type":"string","pattern":"\\S"}},"volume_bridge":{"type":"object","description":"可选。已采用的三年净增量对照底稿。合计必须等于当前情景销量。","required":["format","version","groups_disjoint","diversion_net","rows"],"properties":{"format":{"const":"hengyan.volume-bridge"},"version":{"const":1},"groups_disjoint":{"type":"boolean"},"diversion_net":{"type":"boolean"},"rows":{"type":"array","items":{"type":"object","required":["year","group","refresh_units","carryover_units","diversion_units","basis","source"],"properties":{"year":{"type":"integer","minimum":1,"maximum":3},"group":{"type":"string"},"refresh_units":{"type":"integer","minimum":0,"maximum":9007199254740991},"carryover_units":{"type":"integer","minimum":0,"maximum":9007199254740991},"diversion_units":{"type":"integer","minimum":0,"maximum":9007199254740991},"basis":{"enum":["forecast","observed","simulation","mixed"]},"source":{"type":"string"}}}}}}}};
 const pattern0 = new RegExp("\\S", "u");
 
 function validate10(data, {instancePath="", parentData, parentDataProperty, rootData=data}={}){
@@ -727,9 +727,11 @@ vErrors.push(err60);
 errors++;
 }
 }
-}
-else {
-const err61 = {instancePath:instancePath+"/assumptions",schemaPath:"#/properties/assumptions/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(data12.min_net_yuan !== undefined){
+let data25 = data12.min_net_yuan;
+if((typeof data25 == "number") && (isFinite(data25))){
+if(data25 < 0 || isNaN(data25)){
+const err61 = {instancePath:instancePath+"/assumptions/min_net_yuan",schemaPath:"#/properties/assumptions/properties/min_net_yuan/minimum",keyword:"minimum",params:{comparison: ">=", limit: 0},message:"must be >= 0"};
 if(vErrors === null){
 vErrors = [err61];
 }
@@ -739,11 +741,8 @@ vErrors.push(err61);
 errors++;
 }
 }
-if(data.brief_outline !== undefined){
-let data25 = data.brief_outline;
-if(Array.isArray(data25)){
-if(data25.length > 4){
-const err62 = {instancePath:instancePath+"/brief_outline",schemaPath:"#/properties/brief_outline/maxItems",keyword:"maxItems",params:{limit: 4},message:"must NOT have more than 4 items"};
+else {
+const err62 = {instancePath:instancePath+"/assumptions/min_net_yuan",schemaPath:"#/properties/assumptions/properties/min_net_yuan/type",keyword:"type",params:{type: "number"},message:"must be number"};
 if(vErrors === null){
 vErrors = [err62];
 }
@@ -752,8 +751,10 @@ vErrors.push(err62);
 }
 errors++;
 }
-if(data25.length < 4){
-const err63 = {instancePath:instancePath+"/brief_outline",schemaPath:"#/properties/brief_outline/minItems",keyword:"minItems",params:{limit: 4},message:"must NOT have fewer than 4 items"};
+}
+}
+else {
+const err63 = {instancePath:instancePath+"/assumptions",schemaPath:"#/properties/assumptions/type",keyword:"type",params:{type: "object"},message:"must be object"};
 if(vErrors === null){
 vErrors = [err63];
 }
@@ -762,12 +763,12 @@ vErrors.push(err63);
 }
 errors++;
 }
-const len1 = data25.length;
-for(let i1=0; i1<len1; i1++){
-let data26 = data25[i1];
-if(typeof data26 === "string"){
-if(!pattern0.test(data26)){
-const err64 = {instancePath:instancePath+"/brief_outline/" + i1,schemaPath:"#/properties/brief_outline/items/pattern",keyword:"pattern",params:{pattern: "\\S"},message:"must match pattern \""+"\\S"+"\""};
+}
+if(data.brief_outline !== undefined){
+let data26 = data.brief_outline;
+if(Array.isArray(data26)){
+if(data26.length > 4){
+const err64 = {instancePath:instancePath+"/brief_outline",schemaPath:"#/properties/brief_outline/maxItems",keyword:"maxItems",params:{limit: 4},message:"must NOT have more than 4 items"};
 if(vErrors === null){
 vErrors = [err64];
 }
@@ -776,9 +777,8 @@ vErrors.push(err64);
 }
 errors++;
 }
-}
-else {
-const err65 = {instancePath:instancePath+"/brief_outline/" + i1,schemaPath:"#/properties/brief_outline/items/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(data26.length < 4){
+const err65 = {instancePath:instancePath+"/brief_outline",schemaPath:"#/properties/brief_outline/minItems",keyword:"minItems",params:{limit: 4},message:"must NOT have fewer than 4 items"};
 if(vErrors === null){
 vErrors = [err65];
 }
@@ -787,10 +787,12 @@ vErrors.push(err65);
 }
 errors++;
 }
-}
-}
-else {
-const err66 = {instancePath:instancePath+"/brief_outline",schemaPath:"#/properties/brief_outline/type",keyword:"type",params:{type: "array"},message:"must be array"};
+const len1 = data26.length;
+for(let i1=0; i1<len1; i1++){
+let data27 = data26[i1];
+if(typeof data27 === "string"){
+if(!pattern0.test(data27)){
+const err66 = {instancePath:instancePath+"/brief_outline/" + i1,schemaPath:"#/properties/brief_outline/items/pattern",keyword:"pattern",params:{pattern: "\\S"},message:"must match pattern \""+"\\S"+"\""};
 if(vErrors === null){
 vErrors = [err66];
 }
@@ -800,14 +802,428 @@ vErrors.push(err66);
 errors++;
 }
 }
-}
 else {
-const err67 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+const err67 = {instancePath:instancePath+"/brief_outline/" + i1,schemaPath:"#/properties/brief_outline/items/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err67];
 }
 else {
 vErrors.push(err67);
+}
+errors++;
+}
+}
+}
+else {
+const err68 = {instancePath:instancePath+"/brief_outline",schemaPath:"#/properties/brief_outline/type",keyword:"type",params:{type: "array"},message:"must be array"};
+if(vErrors === null){
+vErrors = [err68];
+}
+else {
+vErrors.push(err68);
+}
+errors++;
+}
+}
+if(data.volume_bridge !== undefined){
+let data28 = data.volume_bridge;
+if(data28 && typeof data28 == "object" && !Array.isArray(data28)){
+if(data28.format === undefined){
+const err69 = {instancePath:instancePath+"/volume_bridge",schemaPath:"#/properties/volume_bridge/required",keyword:"required",params:{missingProperty: "format"},message:"must have required property '"+"format"+"'"};
+if(vErrors === null){
+vErrors = [err69];
+}
+else {
+vErrors.push(err69);
+}
+errors++;
+}
+if(data28.version === undefined){
+const err70 = {instancePath:instancePath+"/volume_bridge",schemaPath:"#/properties/volume_bridge/required",keyword:"required",params:{missingProperty: "version"},message:"must have required property '"+"version"+"'"};
+if(vErrors === null){
+vErrors = [err70];
+}
+else {
+vErrors.push(err70);
+}
+errors++;
+}
+if(data28.groups_disjoint === undefined){
+const err71 = {instancePath:instancePath+"/volume_bridge",schemaPath:"#/properties/volume_bridge/required",keyword:"required",params:{missingProperty: "groups_disjoint"},message:"must have required property '"+"groups_disjoint"+"'"};
+if(vErrors === null){
+vErrors = [err71];
+}
+else {
+vErrors.push(err71);
+}
+errors++;
+}
+if(data28.diversion_net === undefined){
+const err72 = {instancePath:instancePath+"/volume_bridge",schemaPath:"#/properties/volume_bridge/required",keyword:"required",params:{missingProperty: "diversion_net"},message:"must have required property '"+"diversion_net"+"'"};
+if(vErrors === null){
+vErrors = [err72];
+}
+else {
+vErrors.push(err72);
+}
+errors++;
+}
+if(data28.rows === undefined){
+const err73 = {instancePath:instancePath+"/volume_bridge",schemaPath:"#/properties/volume_bridge/required",keyword:"required",params:{missingProperty: "rows"},message:"must have required property '"+"rows"+"'"};
+if(vErrors === null){
+vErrors = [err73];
+}
+else {
+vErrors.push(err73);
+}
+errors++;
+}
+if(data28.format !== undefined){
+if("hengyan.volume-bridge" !== data28.format){
+const err74 = {instancePath:instancePath+"/volume_bridge/format",schemaPath:"#/properties/volume_bridge/properties/format/const",keyword:"const",params:{allowedValue: "hengyan.volume-bridge"},message:"must be equal to constant"};
+if(vErrors === null){
+vErrors = [err74];
+}
+else {
+vErrors.push(err74);
+}
+errors++;
+}
+}
+if(data28.version !== undefined){
+if(1 !== data28.version){
+const err75 = {instancePath:instancePath+"/volume_bridge/version",schemaPath:"#/properties/volume_bridge/properties/version/const",keyword:"const",params:{allowedValue: 1},message:"must be equal to constant"};
+if(vErrors === null){
+vErrors = [err75];
+}
+else {
+vErrors.push(err75);
+}
+errors++;
+}
+}
+if(data28.groups_disjoint !== undefined){
+if(typeof data28.groups_disjoint !== "boolean"){
+const err76 = {instancePath:instancePath+"/volume_bridge/groups_disjoint",schemaPath:"#/properties/volume_bridge/properties/groups_disjoint/type",keyword:"type",params:{type: "boolean"},message:"must be boolean"};
+if(vErrors === null){
+vErrors = [err76];
+}
+else {
+vErrors.push(err76);
+}
+errors++;
+}
+}
+if(data28.diversion_net !== undefined){
+if(typeof data28.diversion_net !== "boolean"){
+const err77 = {instancePath:instancePath+"/volume_bridge/diversion_net",schemaPath:"#/properties/volume_bridge/properties/diversion_net/type",keyword:"type",params:{type: "boolean"},message:"must be boolean"};
+if(vErrors === null){
+vErrors = [err77];
+}
+else {
+vErrors.push(err77);
+}
+errors++;
+}
+}
+if(data28.rows !== undefined){
+let data33 = data28.rows;
+if(Array.isArray(data33)){
+const len2 = data33.length;
+for(let i2=0; i2<len2; i2++){
+let data34 = data33[i2];
+if(data34 && typeof data34 == "object" && !Array.isArray(data34)){
+if(data34.year === undefined){
+const err78 = {instancePath:instancePath+"/volume_bridge/rows/" + i2,schemaPath:"#/properties/volume_bridge/properties/rows/items/required",keyword:"required",params:{missingProperty: "year"},message:"must have required property '"+"year"+"'"};
+if(vErrors === null){
+vErrors = [err78];
+}
+else {
+vErrors.push(err78);
+}
+errors++;
+}
+if(data34.group === undefined){
+const err79 = {instancePath:instancePath+"/volume_bridge/rows/" + i2,schemaPath:"#/properties/volume_bridge/properties/rows/items/required",keyword:"required",params:{missingProperty: "group"},message:"must have required property '"+"group"+"'"};
+if(vErrors === null){
+vErrors = [err79];
+}
+else {
+vErrors.push(err79);
+}
+errors++;
+}
+if(data34.refresh_units === undefined){
+const err80 = {instancePath:instancePath+"/volume_bridge/rows/" + i2,schemaPath:"#/properties/volume_bridge/properties/rows/items/required",keyword:"required",params:{missingProperty: "refresh_units"},message:"must have required property '"+"refresh_units"+"'"};
+if(vErrors === null){
+vErrors = [err80];
+}
+else {
+vErrors.push(err80);
+}
+errors++;
+}
+if(data34.carryover_units === undefined){
+const err81 = {instancePath:instancePath+"/volume_bridge/rows/" + i2,schemaPath:"#/properties/volume_bridge/properties/rows/items/required",keyword:"required",params:{missingProperty: "carryover_units"},message:"must have required property '"+"carryover_units"+"'"};
+if(vErrors === null){
+vErrors = [err81];
+}
+else {
+vErrors.push(err81);
+}
+errors++;
+}
+if(data34.diversion_units === undefined){
+const err82 = {instancePath:instancePath+"/volume_bridge/rows/" + i2,schemaPath:"#/properties/volume_bridge/properties/rows/items/required",keyword:"required",params:{missingProperty: "diversion_units"},message:"must have required property '"+"diversion_units"+"'"};
+if(vErrors === null){
+vErrors = [err82];
+}
+else {
+vErrors.push(err82);
+}
+errors++;
+}
+if(data34.basis === undefined){
+const err83 = {instancePath:instancePath+"/volume_bridge/rows/" + i2,schemaPath:"#/properties/volume_bridge/properties/rows/items/required",keyword:"required",params:{missingProperty: "basis"},message:"must have required property '"+"basis"+"'"};
+if(vErrors === null){
+vErrors = [err83];
+}
+else {
+vErrors.push(err83);
+}
+errors++;
+}
+if(data34.source === undefined){
+const err84 = {instancePath:instancePath+"/volume_bridge/rows/" + i2,schemaPath:"#/properties/volume_bridge/properties/rows/items/required",keyword:"required",params:{missingProperty: "source"},message:"must have required property '"+"source"+"'"};
+if(vErrors === null){
+vErrors = [err84];
+}
+else {
+vErrors.push(err84);
+}
+errors++;
+}
+if(data34.year !== undefined){
+let data35 = data34.year;
+if(!(((typeof data35 == "number") && (!(data35 % 1) && !isNaN(data35))) && (isFinite(data35)))){
+const err85 = {instancePath:instancePath+"/volume_bridge/rows/" + i2+"/year",schemaPath:"#/properties/volume_bridge/properties/rows/items/properties/year/type",keyword:"type",params:{type: "integer"},message:"must be integer"};
+if(vErrors === null){
+vErrors = [err85];
+}
+else {
+vErrors.push(err85);
+}
+errors++;
+}
+if((typeof data35 == "number") && (isFinite(data35))){
+if(data35 > 3 || isNaN(data35)){
+const err86 = {instancePath:instancePath+"/volume_bridge/rows/" + i2+"/year",schemaPath:"#/properties/volume_bridge/properties/rows/items/properties/year/maximum",keyword:"maximum",params:{comparison: "<=", limit: 3},message:"must be <= 3"};
+if(vErrors === null){
+vErrors = [err86];
+}
+else {
+vErrors.push(err86);
+}
+errors++;
+}
+if(data35 < 1 || isNaN(data35)){
+const err87 = {instancePath:instancePath+"/volume_bridge/rows/" + i2+"/year",schemaPath:"#/properties/volume_bridge/properties/rows/items/properties/year/minimum",keyword:"minimum",params:{comparison: ">=", limit: 1},message:"must be >= 1"};
+if(vErrors === null){
+vErrors = [err87];
+}
+else {
+vErrors.push(err87);
+}
+errors++;
+}
+}
+}
+if(data34.group !== undefined){
+if(typeof data34.group !== "string"){
+const err88 = {instancePath:instancePath+"/volume_bridge/rows/" + i2+"/group",schemaPath:"#/properties/volume_bridge/properties/rows/items/properties/group/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err88];
+}
+else {
+vErrors.push(err88);
+}
+errors++;
+}
+}
+if(data34.refresh_units !== undefined){
+let data37 = data34.refresh_units;
+if(!(((typeof data37 == "number") && (!(data37 % 1) && !isNaN(data37))) && (isFinite(data37)))){
+const err89 = {instancePath:instancePath+"/volume_bridge/rows/" + i2+"/refresh_units",schemaPath:"#/properties/volume_bridge/properties/rows/items/properties/refresh_units/type",keyword:"type",params:{type: "integer"},message:"must be integer"};
+if(vErrors === null){
+vErrors = [err89];
+}
+else {
+vErrors.push(err89);
+}
+errors++;
+}
+if((typeof data37 == "number") && (isFinite(data37))){
+if(data37 > 9007199254740991 || isNaN(data37)){
+const err90 = {instancePath:instancePath+"/volume_bridge/rows/" + i2+"/refresh_units",schemaPath:"#/properties/volume_bridge/properties/rows/items/properties/refresh_units/maximum",keyword:"maximum",params:{comparison: "<=", limit: 9007199254740991},message:"must be <= 9007199254740991"};
+if(vErrors === null){
+vErrors = [err90];
+}
+else {
+vErrors.push(err90);
+}
+errors++;
+}
+if(data37 < 0 || isNaN(data37)){
+const err91 = {instancePath:instancePath+"/volume_bridge/rows/" + i2+"/refresh_units",schemaPath:"#/properties/volume_bridge/properties/rows/items/properties/refresh_units/minimum",keyword:"minimum",params:{comparison: ">=", limit: 0},message:"must be >= 0"};
+if(vErrors === null){
+vErrors = [err91];
+}
+else {
+vErrors.push(err91);
+}
+errors++;
+}
+}
+}
+if(data34.carryover_units !== undefined){
+let data38 = data34.carryover_units;
+if(!(((typeof data38 == "number") && (!(data38 % 1) && !isNaN(data38))) && (isFinite(data38)))){
+const err92 = {instancePath:instancePath+"/volume_bridge/rows/" + i2+"/carryover_units",schemaPath:"#/properties/volume_bridge/properties/rows/items/properties/carryover_units/type",keyword:"type",params:{type: "integer"},message:"must be integer"};
+if(vErrors === null){
+vErrors = [err92];
+}
+else {
+vErrors.push(err92);
+}
+errors++;
+}
+if((typeof data38 == "number") && (isFinite(data38))){
+if(data38 > 9007199254740991 || isNaN(data38)){
+const err93 = {instancePath:instancePath+"/volume_bridge/rows/" + i2+"/carryover_units",schemaPath:"#/properties/volume_bridge/properties/rows/items/properties/carryover_units/maximum",keyword:"maximum",params:{comparison: "<=", limit: 9007199254740991},message:"must be <= 9007199254740991"};
+if(vErrors === null){
+vErrors = [err93];
+}
+else {
+vErrors.push(err93);
+}
+errors++;
+}
+if(data38 < 0 || isNaN(data38)){
+const err94 = {instancePath:instancePath+"/volume_bridge/rows/" + i2+"/carryover_units",schemaPath:"#/properties/volume_bridge/properties/rows/items/properties/carryover_units/minimum",keyword:"minimum",params:{comparison: ">=", limit: 0},message:"must be >= 0"};
+if(vErrors === null){
+vErrors = [err94];
+}
+else {
+vErrors.push(err94);
+}
+errors++;
+}
+}
+}
+if(data34.diversion_units !== undefined){
+let data39 = data34.diversion_units;
+if(!(((typeof data39 == "number") && (!(data39 % 1) && !isNaN(data39))) && (isFinite(data39)))){
+const err95 = {instancePath:instancePath+"/volume_bridge/rows/" + i2+"/diversion_units",schemaPath:"#/properties/volume_bridge/properties/rows/items/properties/diversion_units/type",keyword:"type",params:{type: "integer"},message:"must be integer"};
+if(vErrors === null){
+vErrors = [err95];
+}
+else {
+vErrors.push(err95);
+}
+errors++;
+}
+if((typeof data39 == "number") && (isFinite(data39))){
+if(data39 > 9007199254740991 || isNaN(data39)){
+const err96 = {instancePath:instancePath+"/volume_bridge/rows/" + i2+"/diversion_units",schemaPath:"#/properties/volume_bridge/properties/rows/items/properties/diversion_units/maximum",keyword:"maximum",params:{comparison: "<=", limit: 9007199254740991},message:"must be <= 9007199254740991"};
+if(vErrors === null){
+vErrors = [err96];
+}
+else {
+vErrors.push(err96);
+}
+errors++;
+}
+if(data39 < 0 || isNaN(data39)){
+const err97 = {instancePath:instancePath+"/volume_bridge/rows/" + i2+"/diversion_units",schemaPath:"#/properties/volume_bridge/properties/rows/items/properties/diversion_units/minimum",keyword:"minimum",params:{comparison: ">=", limit: 0},message:"must be >= 0"};
+if(vErrors === null){
+vErrors = [err97];
+}
+else {
+vErrors.push(err97);
+}
+errors++;
+}
+}
+}
+if(data34.basis !== undefined){
+let data40 = data34.basis;
+if(!((((data40 === "forecast") || (data40 === "observed")) || (data40 === "simulation")) || (data40 === "mixed"))){
+const err98 = {instancePath:instancePath+"/volume_bridge/rows/" + i2+"/basis",schemaPath:"#/properties/volume_bridge/properties/rows/items/properties/basis/enum",keyword:"enum",params:{allowedValues: schema11.properties.volume_bridge.properties.rows.items.properties.basis.enum},message:"must be equal to one of the allowed values"};
+if(vErrors === null){
+vErrors = [err98];
+}
+else {
+vErrors.push(err98);
+}
+errors++;
+}
+}
+if(data34.source !== undefined){
+if(typeof data34.source !== "string"){
+const err99 = {instancePath:instancePath+"/volume_bridge/rows/" + i2+"/source",schemaPath:"#/properties/volume_bridge/properties/rows/items/properties/source/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err99];
+}
+else {
+vErrors.push(err99);
+}
+errors++;
+}
+}
+}
+else {
+const err100 = {instancePath:instancePath+"/volume_bridge/rows/" + i2,schemaPath:"#/properties/volume_bridge/properties/rows/items/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err100];
+}
+else {
+vErrors.push(err100);
+}
+errors++;
+}
+}
+}
+else {
+const err101 = {instancePath:instancePath+"/volume_bridge/rows",schemaPath:"#/properties/volume_bridge/properties/rows/type",keyword:"type",params:{type: "array"},message:"must be array"};
+if(vErrors === null){
+vErrors = [err101];
+}
+else {
+vErrors.push(err101);
+}
+errors++;
+}
+}
+}
+else {
+const err102 = {instancePath:instancePath+"/volume_bridge",schemaPath:"#/properties/volume_bridge/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err102];
+}
+else {
+vErrors.push(err102);
+}
+errors++;
+}
+}
+}
+else {
+const err103 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err103];
+}
+else {
+vErrors.push(err103);
 }
 errors++;
 }
