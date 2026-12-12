@@ -108,7 +108,7 @@ export function describeLimits(cards){
  if(body&&fuel)return 'SUV 按车身统计，燃油车按动力统计。请补目标价位燃油 SUV 的交叉数据。';
  if(body)return '按目标价位和动力拆分 SUV 订单，再与现款对照。';
  if(fuel)return '燃油车涵盖多种车身。请核对同价位、同地区的燃油 SUV 订单。';
- return '车型增量需用同价位燃油 SUV 的订单与现款销量核实。';
+ return '用同价位燃油 SUV 的有效订单和现款销量核实改款增量。';
 }
 export function evaluate(raw,selectedCards=raw.market_cards,{legacyHandoffText=false}={}){
  validateCase(raw);const a=raw.assumptions,units=a.active_incremental_units,cost=a.one_time_cost_yuan,per=a.contribution_per_unit_yuan,baseUnits=a.expected_incremental_units,downUnits=a.downside_incremental_units;
@@ -121,14 +121,14 @@ export function evaluate(raw,selectedCards=raw.market_cards,{legacyHandoffText=f
  const condition=notMet?'当前净贡献 '+signed(net)+'，比客户要求少 '+money(-target.gapYuan)+'。至少需 '+fmt(required)+' 辆增量，当前还差 '+fmt(-target.gapUnits)+' 辆。':goal>0?'达到客户 '+money(goal)+' 净贡献要求；拨款前仍须核实销量、贡献及替代用途。':net>0?'预计高出回本线 '+fmt(units-threshold)+' 辆。先验证相对现款的真实增量及净单车贡献，通过后再拨款。':net===0?'三年贡献恰好覆盖投入，没有安全余量。取得更低报价或更充分的增量证据后再审。':'距离回本线还差 '+fmt(threshold-units)+' 辆。销量与单辆贡献不变时，投资降至 '+money(gates.maxBudgetYuan)+' 才能覆盖。';
  const decisionSummary=notMet?'按已确认的客户最低净贡献，当前不进入拨款环节。回本销量 '+fmt(threshold)+' 辆，仅代表覆盖投入。':goal>0?'按已确认财务门槛可进入立项验证；是否占用改款机会仍由委员会表决。':net>0?'保留改款机会，先验证销量与单辆贡献；按本次假设可覆盖投入，尚不能据此承诺全额预算。':net===0?'暂不承诺预算。当前没有承担预测误差的空间，应比较维持现款与其他可选投入。':'不按当前预算立项。可带着可验证的新报价、贡献或销量预期重提，而无需改写市场事实。';
  const actions=[
- {owner:'销售与渠道',check:'提交同价位燃油 SUV 的区域订单、退订与转化区间。',impact:'三年真实增量低于 '+fmt(threshold)+' 辆，按原预算暂缓。'},
- {owner:'项目经理',check:'用同价位燃油 SUV 与现款作对照，扣除同系替代和促销拉动。',impact:'把核实后的增量代回试算；仅回本则提交复审。'},
- {owner:'财务与采购',check:'复核实际成交价、返利和新增成本，取得一次性投入报价。',impact:units?'按当前销量，单辆至少贡献 '+fmt(gates.minPerYuan)+' 元才能覆盖现有投入。':'当前销量为零，不能用提高单辆贡献覆盖正投入。'},
- {owner:'产品委员会',check:'比较维持现款及其他产品机会的收益和占用资源。',impact:'当前投入上限为 '+money(gates.maxBudgetYuan)+'。若只能回本，仍须比较其他机会。'}];
+ {owner:'销售与渠道',check:'按地区汇总同价位燃油 SUV 的订单、退订量和成交率。',impact:'三年净增量低于 '+fmt(threshold)+' 辆，按原预算暂缓。'},
+ {owner:'项目经理',check:'用同价位燃油 SUV 与现款作对照，扣除同系替代和促销拉动。',impact:'用核实后的销量重算。收支持平时，提交委员会复审。'},
+ {owner:'财务与采购',check:'复核实际成交价、返利和新增成本，取得一次性投入报价。',impact:units?'按当前销量，每辆至少贡献 '+fmt(gates.minPerYuan)+' 元才能覆盖现有投入。':'先核实新增订单，再复核单辆贡献。'},
+ {owner:'产品委员会',check:'比较维持现款及其他产品机会的收益和占用资源。',impact:'当前投入上限为 '+money(gates.maxBudgetYuan)+'。持平时，优先比较其他项目的回报。'}];
  if(goal>0){
   actions[0].impact='按当前价格与成本，增量销量须至少达到 '+fmt(required)+' 辆才能满足客户净贡献门槛。';
-  actions[2].impact=target.minPerYuan===null?'零销量无法用单辆贡献达到正回报要求。':'按当前销量，单辆至少贡献 '+fmt(target.minPerYuan)+' 元才达客定门槛。';
-  actions[3].impact='客户要求三年净贡献至少 '+money(goal)+'；当前'+(target.met?'已达到，仍需比较其他机会。':'未达到，应补证或重谈投入。');
+  actions[2].impact=target.minPerYuan===null?'先确认新增订单，再测算达标所需的单辆贡献。':'按当前销量，每辆至少贡献 '+fmt(target.minPerYuan)+' 元才能达到客户目标。';
+  actions[3].impact='客户要求三年净贡献至少 '+money(goal)+'。'+(target.met?'本次已达标，提交委员会比较投资回报。':'本次低于目标，重新核价或补充订单依据。');
  }
  const marketAll=(Array.isArray(selectedCards)?selectedCards:[]).filter(c=>c&&Number.isFinite(c.value)&&!c.excluded);
  const historical=marketAll.filter(isHistoricalEvidence),nonHistorical=marketAll.filter(c=>!isHistoricalEvidence(c)).map(c=>{const f=evidenceFacets(c);return {...c,fact_type:f.fact_type,citation_status:f.citation_status||'usable'};});
@@ -158,14 +158,14 @@ export function getOutline(raw,r){
    const fact=({observed:'实绩',forecast:'预测，未入历史图',target:'目标，未入历史图',unknown:'性质待核，未入历史图'}[evidenceFacets(c).fact_type]||'性质待核');
    return '- **'+plain(c.id)+'**　'+plain(c.metric)+' '+fmt(c.value)+' '+plain(c.unit)+'（'+plain(c.period)+'；'+fact+'）。'+(disputed.has(c.id)?'【数值冲突，未入图】':'')+
      '\n  来源：《'+plain(c.report)+'》，'+plain(c.verified_locator||c.locator).replace(/。+$/u,'')+'。'+(safeURL(c.source_url)?' [查看原文]('+safeURL(c.source_url)+')':'')+
-     (c.quote?'\n  原文摘录：“'+plain(c.quote)+'”。':'')+'\n  '+(c.status&&!/核|原文/.test(c.status)?'资料说明：':'原文核对：')+plain(c.status||'输入未提供核对记录')+'。项目审阅：'+plain(project)+'。';
+     (c.quote?'\n  原文摘录：“'+plain(c.quote)+'”。':'')+'\n  '+(c.status&&!/核|原文/.test(c.status)?'资料说明：':'原文核对：')+plain(c.status||'待核对原文')+'。项目审阅：'+plain(project)+'。';
  });
  const comparisons=[['基准',r.baseUnits,r.baseNet],['下行',r.downUnits,r.downNet]];
  if(!comparisons.some(([,u])=>u===r.units))comparisons.push(['自定义',r.units,r.net]);
  const vb=r.volumeBasis;
  const basisNames={forecast:'预测',observed:'实绩',simulation:'模拟',mixed:'混合口径'};
  const workpaper=vb?['### 本次采用的销量依据',
-  '分组净增量＝改款销量 − 维持现款销量 − 尚未扣除的同系分流。统计组须互斥。',
+  '分组净增量＝改款销量 − 维持现款销量 − 同系净分流。各组独立统计，分流只扣一次。',
   '| 年度 | 统计组 | 改款（辆） | 现款（辆） | 净分流（辆） | 净增量（辆） | 依据 |\n| --- | --- | ---: | ---: | ---: | ---: | --- |\n'+vb.row_results.map(x=>'| 第 '+x.year+' 年 | '+plain(x.group)+' | '+fmt(x.refresh_units)+' | '+fmt(x.carryover_units)+' | '+fmt(x.diversion_units)+' | '+fmt(x.net_units)+' | '+basisNames[x.basis]+' · '+plain(x.source)+' |').join('\n'),
   '三年净增量 '+fmt(vb.net_units)+' 辆，已用于本次试算。']: [];
  const keys=['sales','segment','economics','budget'];
@@ -177,9 +177,9 @@ export function getOutline(raw,r){
  ...(r.target.amount>0?['客户要求三年净贡献至少 '+money(r.target.amount)+'，需 '+fmt(r.target.units)+' 辆。当前'+(r.target.met?'已达标。':'距目标少 '+money(-r.target.gapYuan)+'。')]:[]),
  '| 情景 | 三年累计增量（辆） | 三年净贡献 |\n| --- | ---: | ---: |\n'+comparisons.map(([k,u,n])=>'| '+k+(u===r.units?'（本次）':'')+' | '+fmt(u)+' | '+signed(n)+' |').join('\n'),
  ...workpaper,
- '复议时可分别调整两项条件：保持销量和单辆贡献，回本预算上限为 '+money(r.gates.maxBudgetYuan)+'；保持销量和投入，'+(r.gates.minPerYuan===null?'零销量下没有有限单辆贡献可覆盖投入。':'单辆贡献至少 '+fmt(r.gates.minPerYuan)+' 元（向上取到分）。'),
- ...(r.target.amount>0?['要达到客户净贡献门槛，'+(r.target.maxBudgetYuan==null?'零投入也无法达标。':'可承担的投入上限为 '+money(r.target.maxBudgetYuan)+'。')+'保持投入和销量不变时，'+(r.target.minPerYuan==null?'没有可行的单辆贡献。':'单辆贡献须至少 '+fmt(r.target.minPerYuan)+' 元。')]:[]),
+ '采购与财务可分别核价。保持销量和单辆贡献，回本预算上限为 '+money(r.gates.maxBudgetYuan)+'。保持销量和投入，'+(r.gates.minPerYuan===null?'先确认新增订单，再测算单辆贡献门槛。':'单辆贡献至少 '+fmt(r.gates.minPerYuan)+' 元（向上取到分）。'),
+ ...(r.target.amount>0?['要达到客户净贡献门槛，'+(r.target.maxBudgetYuan==null?'零投入也无法达标。':'可承担的投入上限为 '+money(r.target.maxBudgetYuan)+'。')+'保持投入和销量不变时，'+(r.target.minPerYuan==null?'请先核实新增销量。':'单辆贡献须至少 '+fmt(r.target.minPerYuan)+' 元。')]:[]),
  '## 4　'+plain(t[3]),...r.actions.map((x,i)=>'- **'+plain(rv?.items?.find(a=>a.key==='task:'+keys[i])?.owner||x.owner)+'**　'+x.check+' '+x.impact),
  ...(details.length?['### 本次审阅记录',...details.map(x=>'- '+plain(x.label||x.key)+' ｜ '+plain(x.owner)+' ｜ '+(x.stale?'需重新复核':plain(x.status))+(x.note?' ｜ '+plain(x.note):''))]:[]),
- '三年试算未折现，未计税和残值。其他投资机会另行比较。'].join('\n\n')+'\n';
+ '采用三年未折现净贡献。财务另计税费和残值，委员会比较各项目的投资回报。'].join('\n\n')+'\n';
 }

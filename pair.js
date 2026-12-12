@@ -39,7 +39,7 @@ export async function makePair(raw,template=null){
   const manifest={format:'hengyan.scenario-pair',schema_version:1,mode:'draft',build:BUILD_ID,
     template:custom?'custom':'base',scenarios:[],files:[]};
   const a=pair[0].copy.assumptions;
-  const lines=['# 基准与下行复议记录','仅供内部审阅。两份情景共用研究问题、选定证据、报价、单辆贡献、最低回报目标和四页模板。','上市后三年相对维持现款的增量销量 × 单辆贡献 − 一次性投入 ＝ 三年净贡献。按整辆向上取整计算回本和达标销量。',
+  const lines=['# 基准与下行复议记录','两套方案共用研究问题、证据、报价、单辆贡献、回报目标和四页模板，对照三年增量销量的影响。','上市后三年相对维持现款的增量销量 × 单辆贡献 − 一次性投入 ＝ 三年净贡献。按整辆向上取整计算回本和达标销量。',
     '投入 '+n(a.one_time_cost_yuan,2)+' 元，单辆贡献 '+n(a.contribution_per_unit_yuan,2)+' 元，最低净贡献 '+n(a.min_net_yuan??0,2)+' 元。','',
     '| 情景 | 增量（辆） | 净贡献（万元） | 回本（辆） | 达标（辆） | 建议 | 草稿编号 |',
     '|---|---:|---:|---:|---:|---|---|'];
@@ -59,7 +59,7 @@ export async function makePair(raw,template=null){
     (d.advice===b.advice?'建议未改变。':'建议由“'+b.advice+'”变为“'+d.advice+'”。'),
     '', '复现时导入 base 或 downside 目录内的 JSON。'+(custom?'请在「文件外发」替换为包内四页模板。':'使用随附版本的默认模板。')+
     '检查第 2 页的统计对象、期间与来源，第 3 页的可编辑图表和工作簿，第 1、4 页及提纲的复议条件。','',
-    '两套均为审阅稿。自定义试算请另存当前输入。若销量底稿与情景不符，该情景只使用委托估计。此包不包含交接历史，也不能当作正式交付包使用。');
+    '销量底稿与情景一致时采用底稿，其余情景采用委托估计。自定义试算可下载本次审阅包。项目经理在“审阅交接”中移交核验记录，完成核验后在“文件外发”中生成正式稿。');
   fields['复议记录.md']=strToU8(lines.join('\n')+'\n');
   manifest.files=Object.entries(fields).map(([name,bytes])=>({name,bytes:bytes.length,sha256:contentHash(bytes)}));
   fields['对照清单.json']=strToU8(JSON.stringify(manifest,null,2));

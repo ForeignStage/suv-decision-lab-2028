@@ -225,7 +225,7 @@ export function parseVolumeBridgeJSON(data){
 export function exampleVolumeBridge(){
   return {format:VOLUME_BRIDGE_FORMAT,version:1,groups_disjoint:false,diversion_net:false,rows:[
     {year:1,group:'目标市场（单一统计组）',refresh_units:36000,carryover_units:25000,diversion_units:1000,basis:'simulation',source:'演示试算表 / 第1年。改款与维持现款是同一统计组的两个方案，分流尚未扣过。'},
-    {year:2,group:'目标市场（单一统计组）',refresh_units:40000,carryover_units:27000,diversion_units:1000,basis:'simulation',source:'演示试算表 / 第2年。该表只用于复算。'},
+    {year:2,group:'目标市场（单一统计组）',refresh_units:40000,carryover_units:27000,diversion_units:1000,basis:'simulation',source:'演示试算表 / 第2年。按同一统计组对照两种方案。'},
     {year:3,group:'目标市场（单一统计组）',refresh_units:43000,carryover_units:28000,diversion_units:1000,basis:'simulation',source:'演示试算表 / 第3年。销量均为合成数据，没有实际客户订单。'}
   ]};
 }

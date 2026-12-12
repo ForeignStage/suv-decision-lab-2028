@@ -59,10 +59,10 @@ function checkTemplate(bytes){
 }
 
 function evidenceLine(r){
-  if(!r.market.length)return '尚无可采用的历史市场读数。请核实原始报告后再引用。';
+  if(!r.market.length)return '请补充同价位车型的零售记录和订单转化率。';
   const c=r.market.find(x=>/部分月/.test(x.period))||r.market[0];
   const value=c.id+' · '+c.metric+' '+n(c.value)+' '+c.unit+'（'+c.period+'）';
-  return text(value,72)+'。'+(/部分月/.test(c.period)?'只代表所列时段。':'')+'见提纲第 2 节。';
+  return text(value,72)+'。来源见提纲第 2 节。';
 }
 
 const style = [
@@ -89,7 +89,7 @@ function minute(raw,r){
   const pending=new Set(review.pendingKeys);
   const checked=item=>item.status==='已核'&&!item.stale&&!pending.has(item.key)&&item.note?.trim()&&item.owner?.trim();
   const done=review.items.filter(checked).length;
-  const status=release.ready?'本次核验通过，仍需委员会表决。':text(release.summary,72);
+  const status=release.ready?'核验完成，提交委员会表决。':text(release.summary,72);
   const gap=t.gapUnits;
   const room=t.maxBudgetYuan;
   const taskKeys=['sales','segment','economics','budget'];
@@ -116,16 +116,16 @@ function minute(raw,r){
     row('净贡献',money(r.baseNet,true),money(r.net,true),money(delta,true))+'</tbody></table>',
     '<p class="formula">'+text(assumptionOrigin(raw.assumptions),24)+'　'+n(r.units)+' 辆 × '+n(r.per)+' 元/辆 − '+money(r.cost)+' ＝ '+money(r.net,true)+'</p>',
     '<div class="head"><h2>重新表决的条件</h2><small>保持其余假设不变，销量向上取整</small></div>',
-    '<div class="row"><div><small>回本销量</small><b>'+n(r.threshold)+' 辆</b><p>刚好持平仍需复审。</p></div>',
+    '<div class="row"><div><small>回本销量</small><b>'+n(r.threshold)+' 辆</b><p>持平时复审报价和销量。</p></div>',
     '<div><small>'+(t.amount?'达到净贡献 '+money(t.amount):'相对回本线')+'</small><b>'+(gap<0?'还差 '+n(-gap)+' 辆':gap===0?'达到整辆门槛':'高出 '+n(gap)+' 辆')+'</b>',
     '<p>'+(t.amount?'合计需 '+n(t.units)+' 辆。':'低于回本线则暂缓。')+'</p></div>',
     '<div><small>按本次销量'+(t.amount?'达标':'回本')+'的投入上限</small><b>'+(room===null?'无可行报价':money(room))+'</b>',
-    '<p>'+(room===null?'零投入也达不到目标。':room<r.cost?'需至少压降 '+money(-t.gapYuan)+'。':'仍需复核供应商报价。')+'</p></div></div>',
+    '<p>'+(room===null?'零投入也达不到目标。':room<r.cost?'报价至少下调 '+money(-t.gapYuan)+'。':'采购核实供应商报价。')+'</p></div></div>',
     '<div class="head"><h2>复议前的核实分工</h2><small>已核 '+done+' / '+review.items.length+' 项，含引用</small></div>',
-    '<table class="checks"><thead><tr><th>责任人</th><th>须带回的证据</th><th>何时调整建议</th></tr></thead><tbody>'+actions+'</tbody></table>',
-    '<p class="source"><b>证据边界　</b>'+evidenceLine(r)+' '+text(r.marketLimits,64)+'</p>',
-    '<p class="status"><b>审阅状态　</b>'+status+' 本单仅供内部复议，不代表拨款批准。</p>',
-    '<footer><span>委托 '+text(raw.case_id,32)+'</span><span>简化试算未折现，未计税和残值。详见同编号汇报与提纲。</span></footer>',
+    '<table class="checks"><thead><tr><th>责任人</th><th>核实事项</th><th>何时调整建议</th></tr></thead><tbody>'+actions+'</tbody></table>',
+    '<p class="source"><b>市场依据　</b>'+evidenceLine(r)+' '+text(r.marketLimits,64)+'</p>',
+    '<p class="status"><b>审阅状态　</b>'+status+'</p>',
+    '<footer><span>委托 '+text(raw.case_id,32)+'</span><span>三年未折现净贡献，税费与残值由财务另计。</span></footer>',
     '</main></body></html>'
   ].join('\n');
 }
@@ -166,7 +166,7 @@ export async function makeCurrentPack(snapshot,result,template=null){
     threshold_units:r.threshold,min_net_yuan:r.target.amount,target_units:r.target.units,
     review_pending:r.release.issues.length,template:tpl?'custom':'base',template_sha256:tpl?digest:STANDARD_TEMPLATE_SHA256,
     files:Object.entries(files).map(([name,bytes])=>({name,bytes:bytes.length,sha256:contentHash(bytes)})),
-    notice:'内部审阅稿。导入当前输入 JSON 可恢复试算，另附模板时请在文件外发页重新选择。审阅历史与未保存编辑不随输入恢复。'
+    notice:'导入当前输入 JSON 可恢复试算。自选模板在文件外发页载入。审阅历史通过交接 JSON 传递。'
   });
   return new Blob([zipSync(files,{level:3})],{type:'application/zip'});
 }

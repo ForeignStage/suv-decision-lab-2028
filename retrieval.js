@@ -268,10 +268,10 @@ export async function askEvidence(question,cards){
      return {status:"insufficient",incompatible:true,matches:[],related:valid.map(listed),reason:"燃油乘用车按动力汇总，SUV 按车身汇总。两项不能相乘推算燃油 SUV。请补充交叉统计。"};
    if(ids.some(id=>!pass.some(v=>clean(v.card.id)===id)))return {status:"insufficient",matches:[],
      related:pool.filter(v=>!v.miss.includes('editorial')).slice(0,4).map(listed),
-     reason:"指定资料并非全部符合所问条件，不能只凭其中一条作答。请核对期间、指标与引用状态。"};
+     reason:"请逐条核对所选资料的统计期、指标和引用状态，再比较读数。"};
    const scopes=pass.map(v=>v.f);
    if(/相加|合计|加在一起|求和|叠加|环比|能否比较|可以比较|可比/.test(q)&&scopes.some(f=>f.period_kind==='部分月')&&scopes.some(f=>f.period_kind==='整月'))
-     return {status:"insufficient",incompatible:true,matches:[],related:pass.slice(0,4).map(listed),reason:"部分月和整月的窗口不同。同一月份的整月数已包含月内读数，不能相加，也不能直接计算环比。"};
+     return {status:"insufficient",incompatible:true,matches:[],related:pass.slice(0,4).map(listed),reason:"整月数已包含当月的分段读数，两者不能相加。计算环比请选取连续两个整月。"};
  }
  if(ids.length===1&&!pass.length&&pool.length===1&&pool[0].miss.length===1&&pool[0].miss[0]==='period'&&pool[0].f.period_kind==='部分月'&&/整月|全月/.test(q)){
    const c=pool[0].card;
@@ -280,7 +280,7 @@ export async function askEvidence(question,cards){
  const related=pool.filter(x=>!pass.includes(x)||badContext).slice(0,4).map(listed);
  if(!pass.length){
    const mismatch=[...new Set(pool.slice(0,3).flatMap(x=>x.miss))].map(k=>names[k]);
-   return {status:"insufficient",matches:[],related,reason:badContext?"核实车型增量需现款对照；立项与回本见客户试算。":s.ids.length&&!pool.length?"已选资料未包含所问卡号。":mismatch.length?"未找到同时符合"+mismatch.join("、")+"的直接证据。":"已选资料没有足以回答此问题的证据。"};
+   return {status:"insufficient",matches:[],related,reason:badContext?"请对照现款销量核实改款增量。回本线和立项建议见客户试算。":s.ids.length&&!pool.length?"请在资料库中选入所问卡号。":mismatch.length?"请补充原始记录，并核对"+mismatch.join("、")+"。":"请按所问车型、区域和统计期间补充原始报告。"};
  }
  const buckets=new Map();for(const v of pass){const k=signals(v.card,v.f);if(!buckets.has(k))buckets.set(k,new Set());buckets.get(k).add(normalizedVal(v.card.value,v.card.unit).toPrecision(12));}
  const conflicting=[...buckets.values()].some(v=>v.size>1);

@@ -44,9 +44,9 @@ export function refreshChoices(state){
   }
   const pair=r?'基准 '+number(r.baseUnits)+' 辆、下行 '+number(r.downUnits)+' 辆':'完成有效试算后可下载';
   byId('decision-pair-info').textContent='对照包按'+(r?pair+'生成，含两套输入、PPTX、提纲和共用模板。':'已确认的基准与下行销量生成。');
-  byId('pair-info').textContent=pair+'。沿用当前报价、单辆贡献、目标、引用和模板。仅供内部审阅，不替代当前试算。';
+  byId('pair-info').textContent=pair+'。共用当前报价、单辆贡献、目标、引用和模板。';
   if(!r)return;
-  byId('switch-note').textContent=r.volumeBasis?'正在使用底稿':'仅改三年增量';
+  byId('switch-note').textContent=r.volumeBasis?'正在使用底稿':'切换三年累计增量销量';
   const diff=Math.round(r.net*100)-Math.round(r.baseNet*100);
   byId('meeting-delta').textContent=r.units===r.baseUnits?
     '若切到下行，三年净贡献'+(r.downNet===r.baseNet?'不变':(r.downNet<r.baseNet?'将减少 ':'将增加 ')+number(Math.abs(Math.round(r.baseNet*100)-Math.round(r.downNet*100))/1e6,6)+' 万元'):
@@ -79,9 +79,9 @@ export function refreshContext(state,sameCard){
     const explain=document.createElement('p');explain.textContent=conclusion;
     band.append(explain);target.append(band);
   };
-  row(partial,month,'2026 年全国乘用车零售。周报的统计起点是 10 月 1 日。月报已包含这 18 天，两项不能相加，也不能据此计算环比。');
-  if(fuel&&suv)row(fuel,suv,'2026 年 10 月零售同比。燃油乘用车覆盖多种车身，SUV 覆盖多种动力。两项不能相乘推算燃油 SUV 的变化。');
+  row(partial,month,'2026 年 10 月全国乘用车零售。月报已包含 1–18 日的销量，两项不能相加。计算环比时，取 9 月和 10 月两个完整月份。');
+  if(fuel&&suv)row(fuel,suv,'2026 年 10 月零售同比。燃油乘用车按动力分类，SUV 按车身分类，两项不能相乘。查询燃油 SUV 同比，请对照动力与车身交叉表。');
   const note=document.createElement('p');
-  note.textContent='决策还缺同地区、同价位燃油 SUV 的订单与退订数据。对照维持现款的销量，扣除同系分流后再试算。库内备查项不会自动进入汇报。';
+  note.textContent='用同地区、同价位燃油 SUV 的订单、退订率和交付率估算改款销量，再扣除现款销量和同系分流。';
   target.append(note);
 }

@@ -25,16 +25,16 @@ export function assessRelease(raw,r,review=r?.review){
  const state=i=>i?.stale?'旧意见待重核':i?.status==='需补证'?'需补证':i?.status==='已核'?'核验依据不完整':'待核';
  if(review?.scopeId!==scope)add('scope','快照尚未匹配','需按本次研究问题、假设和所选资料核对审阅快照。');
  const tasks=[['sales','增量销量'],['segment','细分市场'],['economics','成本和贡献'],['budget','预算意见']];
- for(const [key,name] of tasks){const i=idx.get('task:'+key);if(!passed(i))add('task',name+' · '+state(i),'请负责人记录核验依据，保留可追问的结论。',[],'task:'+key);}
+ for(const [key,name] of tasks){const i=idx.get('task:'+key);if(!passed(i))add('task',name+' · '+state(i),'请负责人登记核验依据和结论。',[],'task:'+key);}
  const all=raw.market_cards||[];
  for(const c of all){
   const i=idx.get('card:'+c.id);
-  if(!passed(i))add('evidence',c.id+' '+state(i),c.id+' '+state(i)+'；此引用尚未满足正式外发条件。',[c.id],'card:'+c.id);
+  if(!passed(i))add('evidence',c.id+' '+state(i),'核对统计对象、期间与原文位置，登记核验结果。',[c.id],'card:'+c.id);
   if(!String(c.report||'').trim()||!String(c.locator||'').trim()||!Number.isFinite(c.value))add('source',c.id+' 缺少可用定位或数值','可补齐来源、定位及数值，或取消选用。',[c.id]);
  }
  for(const c of r?.nonHistorical||[]){if(c.citation_status==='withdrawn'||c.citation_status==='correction_pending'){add('source',c.id+(c.citation_status==='withdrawn'?' 已撤回，不能引用':' 更正口径待核'),'请取消选用该记录，或取得明确的更正值并重新核验。',[c.id]);continue;}
   if(c.fact_type==='unknown')add('source',c.id+' 事实性质未确认','请明确属于实绩、预测或目标，并重新复核；或取消引用。',[c.id]);}
- if(!r?.market?.length)add('market','缺少可入图的历史观测','市场页没有可核对的历史定量证据。');
+ if(!r?.market?.length)add('market','缺少可入图的历史观测','选择带出处、时期和单位的历史实绩。');
  for(const i of r?.marketIssues||[])add('conflict','同口径读数有冲突',i.message,i.ids);
  if(r?.pendingQuestion||parseScenario(raw.question,raw).kind!=='none')add('question','研究条件尚未确认','先确认拟议条件或修订研究问题。');
  for(const key of review?.pendingKeys||[]){const item=idx.get(key);if(!item)continue;
@@ -43,7 +43,7 @@ export function assessRelease(raw,r,review=r?.review){
  }
  const ready=!issues.length,ids=[...caution];
  const id='HY-'+(mode==='final'?'F':'D')+'-'+digest({contract:'HY-FIN-3Y',build:BUILD_ID,pendingKeys:(review?.pendingKeys||[]).slice().sort(),defaultTemplate:STANDARD_TEMPLATE_SHA256,scope,mode,template:r?.templateDigest||'base',stage:review?.stage||'',items:items.map(i=>[i.key,i.owner,i.status,!!i.stale,i.note||'',i.at||'']).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))),net:r?.net,target:r?.target,market:(r?.market||[]).map(c=>c.id)}).slice(0,16).toUpperCase();
- const summary=ready?'四项立项事项和已选引用均已核实。':issues.some(i=>i.code==='evidence')?'仍有待处理的引用（'+ids.slice(0,4).join('、')+(ids.length>4?' 等':'')+'），请在审阅页处理。':issues[0].detail;
+ const summary=ready?'立项条件和引用已核实。':issues.some(i=>i.code==='evidence')?'项目经理核对 '+ids.slice(0,4).join('、')+(ids.length>4?' 等':'')+'，在审阅页登记依据。':issues[0].detail;
  return {id,build:BUILD_ID,ready,issues,cautionIds:ids,summary,mode};
 }
 export function checkExport(raw,r){const check=assessRelease(raw,r,r.review);if(check.issues.some(x=>x.code==='calculation'))throw Error('当前委托与试算结果不一致，请先重新计算。');if(check.issues.some(x=>x.code==='question'))throw Error('研究问题含未确认的条件，请先采用或明确保留原委托口径。');if(r.exportMode==='final'&&!check.ready)throw Error('暂不能正式外发。'+check.summary);return check;}

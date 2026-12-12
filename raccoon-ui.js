@@ -42,7 +42,16 @@ function renderChecks(out,result,openSource) {
     out.append(expandable('市场读数与原文',sources));
   }
   if(!diff.length&&result.review_points.length){
-    out.append(el('h4','回传提出的核实问题'),list(result.review_points.map(q=>q.text+'（'+q.source_ids.join('、')+'）')));
+    // Summarise only the checked, fixed public answer. Custom replies and the
+    // downloadable original are kept verbatim for the consultant.
+    const archiveSummary=result.raw_sha256===archivedDigest;
+    const actions=[
+      '销售核对未来三年有效订单，先验证 30,000 辆回本线，再复核 36,000 辆基准估计。',
+      '对照 2023 年和 2025 年 12 月的零售变化，核实目标地区的订单转化率。',
+      '用 10 月月报核对 1–18 日的 78.9 万辆，再按价位和动力拆分 SUV 零售量。'
+    ];
+    out.append(el('h4',archiveSummary?'顾问核实清单（据回传整理）':'回传提出的核实问题'),
+      list(result.review_points.map((q,i)=>(archiveSummary?actions[i]:q.text)+'（'+q.source_ids.join('、')+'）')));
   }
 }
 
@@ -67,8 +76,8 @@ function mountReplay(panel,current,openSource) {
     output.replaceChildren();status.textContent='';
     replay.disabled=fault.disabled=activeId!==archivedTask;
     note.textContent=!task?'请先确认委托和试算条件。':activeId===archivedTask?
-      '回放 2026 年 12 月 11 日的网页答复，或检查本地模拟错误。均在本机核对，保留下方输入。':
-      '当前任务与历史样例不同，已停用回放。请在下方下载本次任务，用对应答复复核。';
+      '回放 2026 年 12 月 11 日的小浣熊答复，或试查两处模拟错误。':
+      '委托已更新。请下载本次任务，用对应的小浣熊答复复核。';
   }
   async function run(simulated){
     const task=current();
@@ -93,8 +102,8 @@ function mountReplay(panel,current,openSource) {
       const label=simulated?'本地模拟错例':'小浣熊历史答复回放';
       const record={...result,provenance:label,checked_at:new Date().toISOString(),input_method:'离线样例',
         archived_reply_sha256:archivedDigest,raw_reply:raw};
-      status.textContent=simulated?'本地模拟错例 · 已人为修改下行正负号和 M03 统计期。':
-        '小浣熊历史答复回放 · 本次未调用云端。核实问题仍需顾问判断。';
+      status.textContent=simulated?'模拟错例 · 核对下行金额符号与 M03 统计期。':
+        '小浣熊历史答复 · 2026 年 12 月 11 日';
       status.dataset.error=String(result.status!=='matched');
       renderChecks(output,result,openSource);
       if(result.status==='matched'){

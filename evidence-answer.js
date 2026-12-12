@@ -13,7 +13,7 @@ export function presentEvidence({root,question,evidence,pool,selectedIds,dispute
  const direct=evidence.status==='supported',hits=(direct?evidence.matches:evidence.related||[]).filter(x=>x.card).slice(0,3);
  const contested=hits.filter(x=>disputed.has(x.card.id));
  if(evidence.incompatible&&!contested.length){
-   root.append(make('h4','统计口径不支持这一推算'),make('p',evidence.reason,'answer-lead'));
+   root.append(make('h4','核对统计范围'),make('p',evidence.reason,'answer-lead'));
    for(const {card} of hits)root.append(row(card,readSource,'related'));
    return;
  }
@@ -22,15 +22,15 @@ export function presentEvidence({root,question,evidence,pool,selectedIds,dispute
   else if(hits.length===1){
    const c=hits[0].card,periodAsk=/覆盖|哪几天|哪几日|哪段|哪几号|时间范围|统计期间/.test(question);
    root.append(make('h4',periodAsk?'这条读数覆盖的时期':phrase(c)),make('p',periodAsk?c.period+'。':c.period+'，'+c.metric+'为 '+value(c)+'。','answer-lead'));
-  }else root.append(make('h4','本次引用中的匹配证据'));
+  }else root.append(make('h4','匹配的市场记录'));
   for(const {card} of hits)root.append(row(card,readSource,'selected'));
   // The result rows already identify each cited card.
   return;
  }
  if(!selectedIds.size){
-   root.append(make('h4',pool.length?'还没有选用资料':'尚未添加市场资料'),make('p',pool.length?'资料库中有 '+pool.length+' 张可用资料，可从中查找并选用。':'导入 TXT 或带文字层的 PDF。'));
+   root.append(make('h4',pool.length?'选择本次引用':'导入市场资料'),make('p',pool.length?'资料库中有 '+pool.length+' 张可用资料，可从中查找并选用。':'导入 TXT 或带文字层的 PDF。'));
    if(!pool.length&&openLibrary)root.append(action('进入资料范围',openLibrary));
- }else root.append(make('h4',evidence.status==='ambiguous'?'需要先明确口径':'当前已选资料不能直接回答'),make('p',evidence.reason||'尚未找到同时符合要求的证据。'));
+ }else root.append(make('h4',evidence.status==='ambiguous'?'请指定统计口径':'补充匹配的市场资料'),make('p',evidence.reason||'请核实统计对象、期间和指标。'));
  const remaining=pool.filter(c=>!selectedIds.has(c.id));
  if(remaining.length&&evidence.status!=='ambiguous'){
   const holder=make('div',null,'scope-discovery');const search=action('在未选的 '+remaining.length+' 张资料中查找',async()=>{
@@ -45,9 +45,9 @@ export function presentEvidence({root,question,evidence,pool,selectedIds,dispute
    if(!isCurrent())return;
    holder.replaceChildren();
    if(found.status!=='supported'||!found.matches?.length){
-    holder.append(make('p','未选资料也无匹配。请明确口径或补充报告。','scope-note'));return;
+    holder.append(make('p','请细化地区、时间和车型，或导入对应报告。','scope-note'));return;
    }
-   holder.append(make('h4','找到尚未引用的资料'),make('p','核对后可加入本次汇报。','footnote'));
+   holder.append(make('h4','可加入的资料'),make('p','核对后可加入本次汇报。','footnote'));
    for(const {card} of found.matches.slice(0,3)){
     const block=row(card,readSource,'candidate');
     const add=action('将 '+card.id+' 加入本次引用',async()=>{if(!isCurrent())return;add.disabled=true;await includeCard(card);});add.dataset.includeEvidence=card.id;

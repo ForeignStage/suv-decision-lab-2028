@@ -92,7 +92,7 @@ export function mountVolumeBridge({opener,getCase,onApply,getPrevious=()=>null}=
       outcome.append(el('strong','底稿合计 '+signed(n,0)+' 辆'),el('p','净增量 = 实施改款销量 − 维持现款销量 − 同系净分流。'));
       if(n<0){outcome.append(el('p','三年净增量为负，底稿未采用。可下载原数复议。',{class:'vb-caution'}));return;}
     }
-    if(!analysis.applicable){outcome.append(el('p','尚未满足采用条件，当前委托不变。'));return;}
+    if(!analysis.applicable){outcome.append(el('p','请按上方提示补齐销量底稿，再采用本次增量。'));return;}
     try{
       const raw=cloned(getCase());if(!raw?.assumptions)throw Error('请先载入可试算的委托。');
       const snapshot=caseKey(raw),from=raw.assumptions.active_incremental_units;
@@ -128,10 +128,10 @@ export function mountVolumeBridge({opener,getCase,onApply,getPrevious=()=>null}=
     const f=file.files?.[0];file.value='';if(!f)return;
     const seq=++fileSeq;clearView();setMessage('正在读取本机文件…');
     try{const buf=await f.arrayBuffer(),text=new TextDecoder('utf-8',{fatal:true}).decode(buf).replace(/^\uFEFF/,'');
-      if(seq!==fileSeq||!dlg.open)return;input.value=text;++version;resetChecks();origin.textContent='已载入本机文件 '+f.name+'。尚未采用。';preview();
+      if(seq!==fileSeq||!dlg.open)return;input.value=text;++version;resetChecks();origin.textContent='已载入本机文件 '+f.name+'。请核对后采用。';preview();
     }catch(e){if(seq===fileSeq&&dlg.open){preview();setMessage('文件未载入，请确认文件使用 UTF-8 编码。原输入保持不变。',true);}}
   });
-  sample.addEventListener('click',()=>{++fileSeq;++version;resetChecks();input.value=formatVolumeTable(exampleVolumeBridge(),{delimiter:'\t',bom:false});origin.textContent='比赛模拟示例 · 仅用于演示格式，尚未采用为客户假设。';preview();});
+  sample.addEventListener('click',()=>{++fileSeq;++version;resetChecks();input.value=formatVolumeTable(exampleVolumeBridge(),{delimiter:'\t',bom:false});origin.textContent='模拟销量底稿 · 核实分组和分流后，可采用本次增量。';preview();});
   downloadSample.addEventListener('click',()=>{try{saveCSV(exampleVolumeBridge(),'三年销量底稿_模拟示例.csv');setMessage('已生成模拟示例 CSV，当前输入未改变。');}catch(e){setMessage(why(e),true);}});
   downloadWork.addEventListener('click',()=>{try{saveCSV(read(),'三年销量底稿_当前输入.csv');setMessage('已生成当前底稿 CSV。确认项不会随 CSV 自动采用。');}catch(e){setMessage('无法导出当前底稿。'+why(e),true);}});
   cancel.addEventListener('click',()=>close());dlg.addEventListener('cancel',e=>{e.preventDefault();close();});

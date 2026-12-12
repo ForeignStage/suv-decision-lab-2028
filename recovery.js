@@ -117,7 +117,7 @@ export function mountRecovery({container,getCase,getContext=()=>({}),getEdits,ha
   const doc=container.ownerDocument;
   const el=(tag,cls,txt)=>{const e=doc.createElement(tag);if(cls)e.className=cls;if(txt)e.textContent=txt;return e;};
   const line=el('div','recovery-bar'),label=el('label','recovery-setting'),check=el('input');check.id='remember-work';check.type='checkbox';check.disabled=true;
-  label.append(check,doc.createTextNode('在此设备记住工作'));const note=el('span','recovery-note','仅限私人设备。关闭会清除自动续作数据。');note.id='recovery-note';
+  label.append(check,doc.createTextNode('在此设备记住工作'));const note=el('span','recovery-note','请在私人设备上启用，关闭会清除续作数据。');note.id='recovery-note';
   const msg=el('span','recovery-status');msg.id='recovery-status';msg.setAttribute('role','status');msg.setAttribute('aria-live','polite');check.setAttribute('aria-describedby',note.id+' '+msg.id);
   const retry=el('button','textbtn','重试保存');retry.type='button';retry.id='recovery-retry';retry.hidden=true;
   line.append(label,note,msg,retry);container.replaceChildren(line);
